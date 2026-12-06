@@ -70,10 +70,12 @@
     },
     "storage": [
         {
+            "target": "main",
             "rules": "storage.rules",
             "bucket": "south-church-library.appspot.com"
         },
         {
+            "target": "public",
             "rules": "public-storage.rules",
             "bucket": "south-church-library"
         }

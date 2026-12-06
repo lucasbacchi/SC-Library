@@ -10,6 +10,7 @@ firebase-debug.*.log*
 # Firebase cache and local emulator snapshots
 .firebase/
 /emulator-data/
+/firebase-export-*/
 
 # Dependency directories
 node_modules/

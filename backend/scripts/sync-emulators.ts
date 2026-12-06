@@ -4,12 +4,18 @@
  * touching production.
  */
 
+import { EventEmitter } from "node:events";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { getApps, initializeApp, type App } from "firebase-admin/app";
 import { getAuth, type UserRecord } from "firebase-admin/auth";
 import { DocumentReference, getFirestore, type CollectionReference, type Firestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
+
+// `@google-cloud/storage`'s `file.download()` layers `node-fetch`, `teeny-request`, and its own
+// `stream.pipeline()` over the response `PassThrough`, attaching 11 `error` and 11 `close` listeners
+// per file (1 over Node's default of 10). Those streams are per-request and cleaned up when done.
+EventEmitter.defaultMaxListeners = 20;
 
 const EMULATOR_AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST || "127.0.0.1:9099";
 const EMULATOR_FIRESTORE_HOST = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8081";

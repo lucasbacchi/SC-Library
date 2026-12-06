@@ -1,5 +1,13 @@
 {
     "projects": {
         "default": "south-church-library"
+    },
+    "targets": {
+        "south-church-library": {
+            "storage": {
+                "main": ["south-church-library.appspot.com"],
+                "public": ["south-church-library"]
+            }
+        }
     }
 }
