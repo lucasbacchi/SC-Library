@@ -7,11 +7,11 @@
     "type": "module",
     "main": "dist/index.js",
     "engines": {
-        "node": ">=22"
+        "node": ">=26"
     },
     "scripts": {
-        "dev": "tsx --env-file-if-exists=.env watch src/index.ts",
-        "dev:emulators": "tsx --env-file-if-exists=.env watch src/index.ts --emulators",
+        "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+        "dev:emulators": "tsx watch --env-file-if-exists=.env src/index.ts --emulators",
         "build": "tsc",
         "start": "node dist/index.js",
         "typecheck": "tsc --noEmit",
@@ -22,14 +22,14 @@
     "dependencies": {
         "cors": "^2.8.6",
         "express": "^5.3.0",
-        "firebase-admin": "^14.5.0",
-        "nodemailer": "^7.0.13"
+        "firebase-admin": "^14.5.1",
+        "nodemailer": "^10.6.4"
     },
     "devDependencies": {
         "@types/cors": "^2.8.19",
         "@types/express": "^5.0.6",
-        "@types/nodemailer": "^7.0.12",
-        "@types/node": "^26.6.5",
+        "@types/nodemailer": "^8.0.2",
+        "@types/node": "^26.6.11",
         "tsx": "^4.23.15",
         "typescript": "^7.0.2"
     },

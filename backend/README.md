@@ -4,7 +4,7 @@ This is the Express API for the SC Library catalog. It is packaged as a Cloud Ru
 
 ## Local development
 
-Requires Node.js 22 or later.
+Requires Node.js 26 or later.
 
 ```powershell
 npm install
