@@ -1,10 +1,10 @@
-import { getAnalytics, type Analytics } from "firebase/analytics";
+import type { Analytics } from "firebase/analytics";
 import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from "firebase/app-check";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
-import { getPerformance, type FirebasePerformance } from "firebase/performance";
-import { getStorage } from "firebase/storage";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+import type { FirebasePerformance } from "firebase/performance";
+import { connectStorageEmulator, getStorage } from "firebase/storage";
 
 const firebaseConfig = {
     apiKey: "AIzaSyAsQp9MoNHpx_082eyH4gi-K-M1v1YGzKU",
@@ -21,14 +21,31 @@ export const firebaseApp = initializeApp(firebaseConfig);
 export const auth = getAuth(firebaseApp);
 export const firestore = getFirestore(firebaseApp);
 export const storage = getStorage(firebaseApp);
+export const publicStorage = getStorage(firebaseApp, "gs://south-church-library");
+
+export const useEmulators = import.meta.env.DEV && import.meta.env.MODE === "emulators";
 
 export let analytics: Analytics | undefined;
 export let performance: FirebasePerformance | undefined;
 export let appCheck: AppCheck | undefined;
 
 if (typeof window !== "undefined") {
-    analytics = getAnalytics(firebaseApp);
-    performance = getPerformance(firebaseApp);
+    if (useEmulators && !auth.emulatorConfig) {
+        connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+        connectFirestoreEmulator(firestore, "127.0.0.1", 8081);
+        connectStorageEmulator(storage, "127.0.0.1", 9199);
+        connectStorageEmulator(publicStorage, "127.0.0.1", 9199);
+        console.info("Connected Firebase client SDKs to local emulators.");
+    }
+
+    if (!useEmulators) {
+        void Promise.all([import("firebase/analytics"), import("firebase/performance")]).then(
+            ([{ getAnalytics }, { getPerformance }]) => {
+                analytics = getAnalytics(firebaseApp);
+                performance = getPerformance(firebaseApp);
+            }
+        );
+    }
 
     const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY;
     const appCheckDebugToken = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN;

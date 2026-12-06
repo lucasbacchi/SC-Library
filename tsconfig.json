@@ -1,5 +1,6 @@
 {
     "include": ["**/*", "**/.server/**/*", "**/.client/**/*", ".react-router/types/**/*"],
+    "exclude": ["backend", "build", "public", "node_modules"],
     "compilerOptions": {
         "lib": ["DOM", "DOM.Iterable", "ES2022"],
         "types": ["node", "vite/client"],

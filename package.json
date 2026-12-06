@@ -27,6 +27,7 @@
         "@vitejs/plugin-react": "^6.1.2",
         "eslint": "^10.13.0",
         "eslint-config-prettier": "^10.1.8",
+        "eslint-plugin-react-hooks": "^7.1.1",
         "firebase-tools": "^15.34.1",
         "globals": "^17.13.0",
         "npm-check-updates": "^23.1.1",
@@ -38,14 +39,20 @@
     },
     "scripts": {
         "dev": "react-router dev",
+        "dev:emulators": "react-router dev --mode emulators",
         "build": "react-router build",
+        "preview": "vite preview",
         "serve": "firebase emulators:start --only hosting",
-        "start": "react-router-serve ./build/server/index.js",
+        "emulators": "firebase emulators:start --import=./emulator-data --export-on-exit=./emulator-data",
+        "emulators:fresh": "firebase emulators:start --import=./emulator-data",
+        "emulators:sync": "firebase emulators:exec --only auth,firestore,storage --export-on-exit=./emulator-data \"npm --prefix backend run sync-emulators\"",
         "typecheck": "react-router typegen && tsc",
         "check": "prettier --check .",
         "format": "prettier --write .",
         "lint": "eslint . --max-warnings=0",
-        "update": "npm-check-updates --target semver --upgrade"
+        "update": "npm-check-updates --target semver --upgrade",
+        "deploy": "firebase deploy",
+        "deploy-hosting": "firebase deploy --only hosting"
     },
     "repository": {
         "type": "git",

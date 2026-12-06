@@ -1,5 +1,5 @@
 node_modules
 .react-router
 build
-public
-functions/node_modules
+dist
+emulator-data

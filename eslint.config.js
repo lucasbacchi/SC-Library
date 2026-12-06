@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import eslintConfigPrettier from "eslint-config-prettier/flat";
+import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
@@ -24,7 +25,7 @@ const sharedRules = {
 
 export default [
     {
-        ignores: ["**/build/**", "**/.react-router/**", "**/node_modules/**", "public/**", "functions/**", "**/dist/**"]
+        ignores: ["**/build/**", "**/.react-router/**", "**/node_modules/**", "**/dist/**", "**/emulator-data/**"]
     },
     {
         files: ["**/*.js", "**/*.jsx"],
@@ -57,6 +58,16 @@ export default [
             "no-undef": "off",
             "no-unused-vars": "off",
             "@typescript-eslint/no-unused-vars": "warn"
+        }
+    },
+    {
+        files: ["**/*.tsx", "**/*.jsx"],
+        plugins: {
+            "react-hooks": reactHooks
+        },
+        rules: {
+            "react-hooks/rules-of-hooks": "error",
+            "react-hooks/exhaustive-deps": "error"
         }
     },
     eslintConfigPrettier

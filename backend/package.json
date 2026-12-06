@@ -10,13 +10,13 @@
         "node": ">=22"
     },
     "scripts": {
-        "dev": "tsx watch src/index.ts",
+        "dev": "tsx --env-file-if-exists=.env watch src/index.ts",
+        "dev:emulators": "tsx --env-file-if-exists=.env watch src/index.ts --emulators",
         "build": "tsc",
         "start": "node dist/index.js",
+        "typecheck": "tsc --noEmit",
+        "sync-emulators": "tsx --env-file-if-exists=.env scripts/sync-emulators.ts",
         "deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File ./deploy.ps1",
-        "check": "prettier --check .",
-        "format": "prettier --write .",
-        "lint": "eslint . --max-warnings=0",
         "update": "npm-check-updates --target semver --upgrade"
     },
     "dependencies": {
@@ -30,7 +30,6 @@
         "@types/express": "^5.0.6",
         "@types/nodemailer": "^7.0.12",
         "@types/node": "^26.6.5",
-        "ts-node-dev": "^2.0.0",
         "tsx": "^4.23.15",
         "typescript": "^7.0.2"
     },

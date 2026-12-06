@@ -10,7 +10,9 @@ type authenticatedRequest = Request & { user?: DecodedIdToken };
 
 const app = express();
 const port = Number(process.env.PORT ?? 8080);
-const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "https://library.southchurch.com,http://localhost:5173")
+const allowedOrigins = (
+    process.env.ALLOWED_ORIGINS ?? "https://library.southchurch.com,http://localhost:5173,http://localhost:5000"
+)
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);

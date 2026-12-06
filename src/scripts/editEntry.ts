@@ -1155,7 +1155,7 @@ function validateEntry(): Promise<boolean> {
         }
         // The pageData.coverImageLink will now be null during this check, so we'll read it off the page manually
         if (
-            document.getElementById("book-cover-image")?.getAttribute("src") == "../img/favicon.ico" &&
+            document.getElementById("book-cover-image")?.getAttribute("src") == "/favicon.ico" &&
             pageData.medium != "av"
         ) {
             openModal("issue", "Cover image is required!");

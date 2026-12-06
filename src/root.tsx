@@ -1,7 +1,6 @@
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 
 import type { Route } from "./+types/root";
-import favicon from "./img/favicon.ico";
 import App from "./app";
 import "./css/main.css";
 import ClientLoader from "./components/ClientLoader";
@@ -9,7 +8,7 @@ import ClientLoader from "./components/ClientLoader";
 export const links: Route.LinksFunction = () => [
     {
         rel: "icon",
-        href: favicon,
+        href: "/favicon.ico",
         type: "image/png"
     },
     {

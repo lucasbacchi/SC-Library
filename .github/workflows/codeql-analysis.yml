@@ -31,24 +31,24 @@ jobs:
         strategy:
             fail-fast: false
             matrix:
-                language: ["javascript"]
+                language: ["javascript-typescript"]
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v4.0.0
+              uses: actions/checkout@v4
               if: github.actor == 'lucasbacchi' || github.actor == 'justinbacchi73'
 
             # Initializes the CodeQL tools for scanning.
             - name: Initialize CodeQL
-              uses: github/codeql-action/init@v2
+              uses: github/codeql-action/init@v3
               if: github.actor == 'lucasbacchi' || github.actor == 'justinbacchi73'
               with:
                   languages: ${{ matrix.language }}
 
             - name: Autobuild
-              uses: github/codeql-action/autobuild@v2
+              uses: github/codeql-action/autobuild@v3
               if: github.actor == 'lucasbacchi' || github.actor == 'justinbacchi73'
 
             - name: Perform CodeQL Analysis
-              uses: github/codeql-action/analyze@v2
+              uses: github/codeql-action/analyze@v3
               if: github.actor == 'lucasbacchi' || github.actor == 'justinbacchi73'

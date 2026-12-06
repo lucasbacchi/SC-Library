@@ -272,11 +272,11 @@ function createBarcode(multiple = false) {
                     imageObjArray.push(new Image());
                     loadBarcodeImage(i, imageObjArray, imageObjLoadedArray, currentBarcodeString);
                 }
-                imageObjArray[0].src = "/img/barcode-parts/A.png";
-                imageObjArray[11].src = "/img/barcode-parts/B.png";
+                imageObjArray[0].src = "/images/barcode-parts/A.png";
+                imageObjArray[11].src = "/images/barcode-parts/B.png";
                 for (let i = 1; i < 11; i++) {
                     const temp = currentBarcodeString.substring(i - 1, i);
-                    imageObjArray[i].src = "/img/barcode-parts/" + temp + ".png";
+                    imageObjArray[i].src = "/images/barcode-parts/" + temp + ".png";
                 }
             },
             delay,

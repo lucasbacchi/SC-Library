@@ -9,17 +9,24 @@ updates:
     - package-ecosystem: "github-actions"
       directory: "/"
       schedule:
-          interval: "daily"
-      # Add reviewers
+          interval: "weekly"
       reviewers:
           - "lucasbacchi"
 
-    # Maintain dependencies for npm
+    # Maintain frontend dependencies for npm
     - package-ecosystem: "npm"
       directory: "/"
       schedule:
-          interval: "daily"
-      # Add reviewers
+          interval: "weekly"
+      reviewers:
+          - "lucasbacchi"
+      target-branch: "dev"
+
+    # Maintain backend dependencies for npm
+    - package-ecosystem: "npm"
+      directory: "/backend"
+      schedule:
+          interval: "weekly"
       reviewers:
           - "lucasbacchi"
       target-branch: "dev"
