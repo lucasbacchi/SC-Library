@@ -176,3 +176,24 @@ p.unread {
         width: 100%;
     }
 }
+
+/* The tab you're on in the account menu */
+.menu-list > li > a.active {
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+/* Account > Checkouts list */
+.checkouts-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+}
+
+.checkouts-table th,
+.checkouts-table td {
+    text-align: left;
+    padding: 8px;
+    border-bottom: 1px solid #dddddd;
+    vertical-align: top;
+}
