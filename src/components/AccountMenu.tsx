@@ -100,7 +100,7 @@ export default function AccountMenu() {
                     >
                         Log Out
                     </a>
-                    <Link to="/account?overview" onClick={() => setOpen(false)}>
+                    <Link to="/account" onClick={() => setOpen(false)}>
                         View Account
                     </Link>
                 </div>
