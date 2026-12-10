@@ -197,3 +197,14 @@ p.unread {
     border-bottom: 1px solid #dddddd;
     vertical-align: top;
 }
+/* Overview: Save and Cancel side by side, in the spot the single save button uses */
+.account-button-row {
+    position: absolute;
+    bottom: 16px;
+    display: flex;
+    gap: 12px;
+}
+
+.account-button-row .save-button {
+    position: static;
+}
