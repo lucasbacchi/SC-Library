@@ -1,5 +1,5 @@
 import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router";
 import { doc, getDoc, type Timestamp } from "firebase/firestore";
 import { auth, firestore } from "../firebase";
 import "../css/search.css";
@@ -283,7 +283,7 @@ export default function ResultPage() {
         return (
             <main id="content" style={{ padding: "2rem" }}>
                 <p>A valid barcode was not provided.</p>
-                <a href="/search">Go to Browse</a>
+                <NavLink to="/search">Go to Browse</NavLink>
             </main>
         );
     }
@@ -301,7 +301,7 @@ export default function ResultPage() {
                         ? "There was an error getting this book. Please try again later."
                         : "No information could be found for that book."}
                 </p>
-                <a href="/search">Go to Browse</a>
+                <NavLink to="/search">Go to Browse</NavLink>
             </main>
         );
     }

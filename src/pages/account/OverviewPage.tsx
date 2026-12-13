@@ -154,7 +154,7 @@ export default function OverviewPage() {
                 {!user.emailVerified && (
                     <p id="email-verified" className="setting-description">
                         Your email address has NOT been verified! Click{" "}
-                        <a
+                        <span
                             id="email-verified-link"
                             tabIndex={0}
                             role="button"
@@ -164,7 +164,7 @@ export default function OverviewPage() {
                             }}
                         >
                             here
-                        </a>{" "}
+                        </span>{" "}
                         to verify it!
                     </p>
                 )}

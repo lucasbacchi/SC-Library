@@ -1,3 +1,5 @@
+import "../../css/admin.css";
+
 export default function HelpPage() {
     return (
         <div className="help w-[70%]">

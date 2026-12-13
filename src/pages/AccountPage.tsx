@@ -27,6 +27,7 @@ export interface AccountContext {
  * The account page frame: the side menu (photo, name, email, tab links) and the open tab.
  * Only signed-in people can see it; everyone else gets a link to log in and come back here.
  */
+
 export default function AccountPage() {
     const [user, setUser] = useState<User | null | undefined>(undefined); // undefined = still checking
     const [profile, setProfile] = useState<LibraryProfile | null>(null);
@@ -70,33 +71,43 @@ export default function AccountPage() {
     const context: AccountContext = { user, profile, reloadProfile: () => loadProfile(user) };
 
     return (
-        <div className="main-column">
-            <div className="menu-column">
+        <div className="main-column my-8 self-center">
+            <aside className="menu-column">
                 <div className="account-info">
-                    <div className="account-image-container no-select">
+                    <div className="account-image-container image-overlay-container no-select">
                         <img id="account-page-image" src={profile?.pfpLink || defaultUserImage} alt="" />
+                        <div id="account-image-overlay" tabIndex={0} className="image-overlay">
+                            <span>Change Photo</span>
+                        </div>
+                        <input type="file" id="file-input" className="hidden" accept="image/*" />
                     </div>
                     <p id="account-page-name">{name}</p>
                     {/* The zero-width space lets a long email wrap after the name part. */}
                     <p id="account-page-email">{email.replace("@", "​@")}</p>
                 </div>
-                <div className="menu-list no-select">
+                <ul className="menu-list no-select p-0 m-0">
                     <li>
-                        <NavLink to="/account" end>
+                        <NavLink id="overview-panel-link" to="/account" end>
                             Overview
                         </NavLink>
                     </li>
                     <li>
-                        <NavLink to="/account/checkouts">Checkouts</NavLink>
+                        <NavLink id="checkouts-panel-link" to="/account/checkouts">
+                            Checkouts
+                        </NavLink>
                     </li>
                     <li>
-                        <NavLink to="/account/notifications">Notifications</NavLink>
+                        <NavLink id="notifications-panel-link" to="/account/notifications">
+                            Notifications
+                        </NavLink>
                     </li>
                     <li>
-                        <NavLink to="/account/security">Security</NavLink>
+                        <NavLink id="security-panel-link" to="/account/security">
+                            Security
+                        </NavLink>
                     </li>
-                </div>
-            </div>
+                </ul>
+            </aside>
             <div id="settings-column">
                 <Outlet context={context} />
             </div>
