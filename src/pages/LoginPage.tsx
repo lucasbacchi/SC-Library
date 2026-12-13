@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { NavLink, useNavigate, useSearchParams } from "react-router";
 import {
     browserLocalPersistence,
     browserSessionPersistence,
@@ -171,7 +171,7 @@ export default function LoginPage() {
                         </div>
                     </form>
 
-                    <a
+                    <span
                         id="password-reset"
                         role="button"
                         tabIndex={0}
@@ -182,16 +182,16 @@ export default function LoginPage() {
                         style={{ textAlign: "left", display: "inline-block", marginBottom: "16px", cursor: "pointer" }}
                     >
                         Forgot your password?
-                    </a>
+                    </span>
                     <p className="sign-in-switch">Don't have an account?</p>
-                    <a
+                    <NavLink
                         className="sign-in-switch"
                         id="sign-up-switch-link"
-                        href={signUpHref}
+                        to={signUpHref}
                         style={{ marginBottom: "30px" }}
                     >
                         Click here to sign up!
-                    </a>
+                    </NavLink>
                 </div>
             )}
 

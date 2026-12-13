@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useState, type FormEvent } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Fragment, useEffect, useState, type SubmitEvent } from "react";
+import { NavLink, useNavigate, useSearchParams } from "react-router";
 import {
     browserLocalPersistence,
     browserSessionPersistence,
@@ -100,7 +100,7 @@ export default function SignUpPage() {
         return (e: { target: { value: string } }) => setForm((f) => ({ ...f, [field]: e.target.value }));
     }
 
-    async function handleSubmit(event: FormEvent) {
+    async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (submitting) return;
         const problem = validate(form);
@@ -242,14 +242,14 @@ export default function SignUpPage() {
                     </form>
 
                     <p className="sign-in-switch">Already have an Account?</p>
-                    <a
+                    <NavLink
                         className="sign-in-switch"
                         id="log-in-switch-link"
-                        href={logInHref}
+                        to={logInHref}
                         style={{ marginBottom: "20px" }}
                     >
                         Click here to Log In!
-                    </a>
+                    </NavLink>
                 </div>
             )}
 

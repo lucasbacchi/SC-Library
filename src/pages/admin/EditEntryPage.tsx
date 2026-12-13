@@ -1,3 +1,6 @@
+import "../../css/form.css";
+import "../../css/admin.css";
+
 export default function EditEntryPage() {
     return (
         <div id="form-container">
@@ -62,7 +65,7 @@ export default function EditEntryPage() {
                     the book and upload the image here.
                 </p>
                 <div className="book-cover-image-container image-overlay-container no-select">
-                    <img id="book-cover-image" src="../img/favicon.ico" alt="" />
+                    <img id="book-cover-image" src="/favicon.ico" alt="" />
                     <div id="book-cover-image-overlay" tabIndex={0} className="image-overlay">
                         <span>Change Photo</span>
                     </div>

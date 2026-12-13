@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
 import { firestore } from "../firebase";
-import type { BookCardData } from "../components/BookCard";
+import ClientLoader from "../components/ClientLoader";
+import BookCard, { type BookCardData } from "../components/BookCard";
 import type { Route } from "./+types/HomePage";
-import ClientLoader from "~/components/ClientLoader";
-import BookCard from "../components/BookCard";
 
 export function meta({}: Route.MetaArgs) {
     return [
@@ -58,7 +57,7 @@ export default function HomePage() {
 
     return (
         <div id="index-content-container">
-            <div id="content">
+            <div id="content" className="flex flex-col items-center">
                 <p className="welcome-text">
                     Welcome to the South Church library! Feel free to stop by and take a look at our selection of books,
                     or you can check them out and take them home for a while.

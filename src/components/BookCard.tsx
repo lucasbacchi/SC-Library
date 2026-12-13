@@ -46,7 +46,7 @@ export default function BookCard({ book }: BookCardProps) {
     }
 
     return (
-        <Link to={`/result?id=${book.barcodeNumber}`}>
+        <Link to={`/result?id=${book.barcodeNumber}`} className="flex flex-1 min-w-70 max-w-95">
             <div
                 className="book"
                 style={{
@@ -54,7 +54,7 @@ export default function BookCard({ book }: BookCardProps) {
                     transition: "opacity 0.3s ease-in, box-shadow 0.3s"
                 }}
             >
-                <div>
+                <div className="shrink-0">
                     <img
                         className="bookimage"
                         src={imageSrc}

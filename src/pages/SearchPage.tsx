@@ -1,6 +1,6 @@
 import "../css/search.css";
 import { useEffect, useMemo, useState, type SyntheticEvent } from "react";
-import { useSearchParams } from "react-router";
+import { NavLink, useSearchParams } from "react-router";
 import { collection, getDocs } from "firebase/firestore";
 import { firestore } from "../firebase";
 import defaultBookImage from "../img/default-book.png";
@@ -313,7 +313,7 @@ export default function SearchPage() {
             const audience = audienceList(book).join(", ");
             const subjects = (book.subjects ?? []).join("; ");
             return (
-                <a key={book.barcodeNumber} href={"/result?id=" + book.barcodeNumber}>
+                <NavLink key={book.barcodeNumber} to={"/result?id=" + book.barcodeNumber}>
                     <div className="result-listing" id={"result-number-" + num}>
                         <div className="result-number">{num}.</div>
                         <div>
@@ -338,7 +338,7 @@ export default function SearchPage() {
                             <p className="description">{shortenDescription(book.description ?? "")}</p>
                         </div>
                     </div>
-                </a>
+                </NavLink>
             );
         });
     }
@@ -352,7 +352,7 @@ export default function SearchPage() {
         return (
             <div id="paginator" style={{ display: "flex" }}>
                 {currentPage > 1 && (
-                    <a
+                    <span
                         className="arrow"
                         role="button"
                         tabIndex={0}
@@ -360,7 +360,7 @@ export default function SearchPage() {
                         onClick={() => goToPage(currentPage - 1)}
                     >
                         <span className="material-symbols-outlined">navigate_before</span>
-                    </a>
+                    </span>
                 )}
                 {pages.map((p) =>
                     p == currentPage ? (
@@ -368,13 +368,13 @@ export default function SearchPage() {
                             <b>{p}</b>
                         </span>
                     ) : (
-                        <a key={p} role="button" tabIndex={0} onClick={() => goToPage(p)}>
+                        <span key={p} role="button" tabIndex={0} onClick={() => goToPage(p)}>
                             {p}
-                        </a>
+                        </span>
                     )
                 )}
                 {currentPage < totalPages && (
-                    <a
+                    <span
                         className="arrow"
                         role="button"
                         tabIndex={0}
@@ -382,7 +382,7 @@ export default function SearchPage() {
                         onClick={() => goToPage(currentPage + 1)}
                     >
                         <span className="material-symbols-outlined">navigate_next</span>
-                    </a>
+                    </span>
                 )}
             </div>
         );

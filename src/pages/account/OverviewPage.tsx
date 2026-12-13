@@ -17,9 +17,9 @@ export default function OverviewPage() {
                 <input id="setting-email" placeholder="Enter your Email Address" className="account-input" />
                 <p id="email-verified" className="setting-description hidden">
                     Your email address has NOT been verified! Click{" "}
-                    <a id="email-verified-link" tabIndex={0}>
+                    <span id="email-verified-link" tabIndex={0}>
                         here
-                    </a>{" "}
+                    </span>{" "}
                     to verify it!
                 </p>
             </div>

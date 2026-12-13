@@ -1,3 +1,5 @@
+import "../../css/admin.css";
+
 export default function InventoryPage() {
     return (
         <>

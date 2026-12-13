@@ -5,15 +5,13 @@
     justify-content: space-between;
     gap: 16px;
     margin: 0 24px;
+    margin-top: 16px;
 }
 
 /* Search Page Sort Sidebar */
 #sort-sidebar {
-    display: inline-block;
+    flex: 0 0 240px;
     padding: 10px 4px;
-    width: 15%;
-    height: 100%;
-    vertical-align: top;
     position: relative;
     background-color: #f2f2f2;
     border-radius: 6px;
@@ -77,11 +75,8 @@ h6.sort-title {
 }
 
 #apply-filters-button {
-    margin: 0 auto;
-    margin-bottom: 24px;
-    position: relative;
-    left: 50%;
-    transform: translate(-50%, 0px);
+    display: block;
+    margin: 0 auto 24px;
 }
 
 #author-show-more,
@@ -93,13 +88,14 @@ h6.sort-title {
 
 /* Search Page Results Column */
 #results-container {
+    flex: 1;
+    min-width: 0;
     padding: 10px;
     border-radius: 6px;
     z-index: 3;
-    width: 85%;
-    display: inline-block;
     overflow: hidden;
     box-shadow: 0px 0px 8px 2px #cccccc;
+    margin-bottom: 20px;
 }
 
 .result-listing {
@@ -107,7 +103,6 @@ h6.sort-title {
     overflow: hidden;
     border-bottom: 1px solid black;
     min-height: 180px;
-    /*max-height: 400px; // Ideally we don't need this because we take care of anything that makes it tall by trimming it down. This way we don't risk cutting something off */
     color: var(--teal);
     display: flex;
     justify-content: space-between;
@@ -131,18 +126,21 @@ h6.sort-title {
 #paginator {
     display: none;
     align-items: center;
+    justify-content: center;
     user-select: none;
     font-size: 20px;
-    padding: 8px;
-    padding-top: 16px;
+    padding: 16px 8px 8px;
     border-top: 1px solid black;
+    gap: 4px;
 }
 
 #paginator > * {
     margin: 0px 2px;
     padding: 8px 16px;
     border-radius: 8px;
-    display: inline-block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     transition:
         background-color 0.25s,
         color 0.25s;
@@ -456,11 +454,8 @@ div#result-page-info-bar > h6:first-of-type {
 
     .search-page-search-container {
         display: block;
-        float: left;
         width: calc(85% - 75px);
-        margin: 16px;
-        margin-bottom: 20px;
-        margin-top: 0px;
+        margin: 0px 16px 20px 16px;
         position: relative;
     }
 
