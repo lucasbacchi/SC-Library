@@ -5,11 +5,13 @@ import {
     findURLValue,
     getBookFromBarcode,
     openModal,
+    setTimeLastSearched,
     setupWindowBeforeUnload,
     switchISBNformats,
     verifyISBN
 } from "./common";
-import { app, Audience, Book, db, Person, setTimeLastSearched } from "./globals";
+import { firebaseApp as app, firestore as db } from "~/firebase";
+import { Audience, Book, Person } from "~/types/models";
 import {
     arrayUnion,
     collection,

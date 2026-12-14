@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router";
-import type { AccountContext } from "../AccountPage";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
+import type { AccountPageContext } from "../AccountPage";
+import { apiFetch } from "~/api";
 
 /** One loan, as the backend's GET /checkouts/mine returns it. */
 interface Loan {
@@ -25,7 +24,7 @@ function daysLeft(iso: string) {
 
 /** Account > Checkouts: the books this person has out right now, soonest due first. */
 export default function CheckoutsPage() {
-    const { user } = useOutletContext<AccountContext>();
+    const { user, authUser } = useOutletContext<AccountPageContext>();
     const [loans, setLoans] = useState<Loan[] | null>(null); // null = still loading
     const [error, setError] = useState<string | null>(null);
 
@@ -33,11 +32,8 @@ export default function CheckoutsPage() {
         let cancelled = false;
         async function load() {
             try {
-                const token = await user.getIdToken();
-                const response = await fetch(`${API_URL}/checkouts/mine`, {
-                    headers: { Authorization: "Bearer " + token }
-                });
-                const body = (await response.json().catch(() => ({}))) as { checkouts?: Loan[]; error?: string };
+                const response = await apiFetch("/checkouts/mine", { requireAuth: authUser });
+                const body = (await response.json()) as { checkouts?: Loan[]; error?: string };
                 if (cancelled) return;
                 if (!response.ok || !body.checkouts) {
                     setError(body.error ?? "Your checkouts could not be loaded. Please try again later.");
@@ -53,7 +49,7 @@ export default function CheckoutsPage() {
         return () => {
             cancelled = true;
         };
-    }, [user]);
+    }, [authUser, user]);
 
     return (
         <div className="setting-section" id="checkouts">

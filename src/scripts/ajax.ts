@@ -1,40 +1,7 @@
-import { initializeApp } from "firebase/app";
-import { getPerformance, trace } from "firebase/performance";
-import { getAnalytics, logEvent } from "firebase/analytics";
-import { doc, getDoc, getFirestore, updateDoc } from "firebase/firestore";
-import { getStorage } from "firebase/storage";
-import { getAuth, onAuthStateChanged, signOut, updateProfile, type User } from "firebase/auth";
-import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
-import { onCLS, onLCP, onTTFB } from "web-vitals";
-
-import {
-    currentPage,
-    db,
-    directory,
-    app,
-    setApp,
-    setCurrentPage,
-    setCurrentPanel,
-    setDb,
-    setPerformance,
-    setStorage,
-    setAnalytics,
-    analytics,
-    setAuth,
-    auth,
-    setCurrentQuery,
-    currentQuery,
-    setCurrentHash,
-    currentHash,
-    performance,
-    setBookDatabase,
-    iDB,
-    setIDB,
-    setTimeLastSearched,
-    Book,
-    type BookDocument
-} from "./globals";
-import { getUser, openModal } from "./common";
+import { doc, getDoc } from "firebase/firestore";
+import { /*signOut,*/ updateProfile } from "firebase/auth";
+import { auth, firestore as db } from "~/firebase";
+import { getUser /*openModal*/ } from "./common";
 
 // Shouldn't be needed anymore
 // This is the first thing to run. It initializes everything and goes to the correct page when the page loads
@@ -271,117 +238,45 @@ import { getUser, openModal } from "./common";
 // }
 
 /**
- * @description This function sets up the IndexedDB database.
- */
-function setupIndexedDB() {
-    // Setup IndexedDB
-    const openRequest = window.indexedDB.open("SCLibrary", 1);
-
-    // Runs if the database doesn't exist or the version number is newer
-    openRequest.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-        db.createObjectStore("historyStates");
-        db.createObjectStore("globals");
-        // const bookObjectStore = db.createObjectStore("books", {keyPath: "id"});
-        // bookObjectStore.createIndex("id", "id", {unique: true});
-    };
-
-    openRequest.onerror = (event) => {
-        console.error("Error opening indexedDB");
-        console.log(event);
-    };
-
-    openRequest.onsuccess = () => {
-        if (!iDB) {
-            console.error("iDB is not defined.");
-            return;
-        }
-        // Load in any caches
-        const expectedCachedVars = ["bookDatabase", "timeLastSearched"];
-        setIDB(openRequest.result);
-        const transaction = iDB.transaction("globals", "readonly");
-        const globalsObjectStore = transaction.objectStore("globals");
-
-        expectedCachedVars.forEach((key) => {
-            const request = globalsObjectStore.get(key);
-            request.onsuccess = () => {
-                if (request.result == undefined) {
-                    console.warn("Cached variable not found: " + key);
-                    return;
-                }
-                if (key == "bookDatabase") {
-                    const tempBookDatabase: BookDocument[] = [];
-                    request.result.forEach((bookDoc: BookDocument) => {
-                        const books: Book[] = [];
-                        bookDoc.books.forEach((book: Book) => {
-                            books.push(Book.createFromObject(book));
-                        });
-                        const order = bookDoc.order;
-                        tempBookDatabase.push({ books: books, order: order });
-                    });
-                    setBookDatabase(tempBookDatabase);
-                } else if (key == "timeLastSearched") {
-                    setTimeLastSearched(request.result);
-                } else {
-                    console.warn("Unexpected cached variable: " + key);
-                }
-            };
-        });
-
-        // Flush old history states from more than 2 weeks ago
-        const historyTransaction = iDB.transaction("historyStates", "readwrite");
-        const historyStatesObjectStore = historyTransaction.objectStore("historyStates");
-        const range = IDBKeyRange.upperBound(Date.now() - 604800000 * 2); // 604800000ms = 1 week
-        const request = historyStatesObjectStore.openCursor(range);
-        request.onsuccess = (event: Event) => {
-            const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result;
-            if (!cursor) return;
-            cursor.delete();
-            cursor.continue();
-        };
-    };
-}
-
-/**
  * @description This function searches for the query in the header search bar.
  */
-function headerSearch() {
-    const query = (document.getElementById("header-search-input") as HTMLInputElement).value;
-    if (query == "") {
-        return;
-    }
-    // goToPage("search?query=" + query);
-}
+// function headerSearch() {
+//     const query = (document.getElementById("header-search-input") as HTMLInputElement).value;
+//     if (query == "") {
+//         return;
+//     }
+//     // goToPage("search?query=" + query);
+// }
 
 /**
  * @description Opens the large account panel
  */
-function openLargeAccount() {
-    document.getElementById("large-account-container")?.classList.add("large-account-show");
-    document.getElementById("large-account-container")?.classList.remove("large-account-hide");
-}
+// function openLargeAccount() {
+//     document.getElementById("large-account-container")?.classList.add("large-account-show");
+//     document.getElementById("large-account-container")?.classList.remove("large-account-hide");
+// }
 
 /**
  * @description Closes the large account panel
  */
-function closeLargeAccount() {
-    document.getElementById("large-account-container")?.classList.add("large-account-hide");
-    document.getElementById("large-account-container")?.classList.remove("large-account-show");
-}
+// function closeLargeAccount() {
+//     document.getElementById("large-account-container")?.classList.add("large-account-hide");
+//     document.getElementById("large-account-container")?.classList.remove("large-account-show");
+// }
 
 /**
  * @description Closes the mobile nav menu.
  */
-function closeNavMenu() {
-    document.querySelector("nav")?.classList.remove("nav-open");
-}
+// function closeNavMenu() {
+//     document.querySelector("nav")?.classList.remove("nav-open");
+// }
 
 /**
  * @description Opens the mobile nav menu.
  */
-function openNavMenu() {
-    document.querySelector("nav")?.classList.add("nav-open");
-}
+// function openNavMenu() {
+//     document.querySelector("nav")?.classList.add("nav-open");
+// }
 
 let isAdmin: boolean | null = null;
 /**
@@ -981,260 +876,6 @@ export function isAdminCheck(recheck = false) {
 //     }
 // }
 
-const firebaseConfig = {
-    apiKey: "AIzaSyAsQp9MoNHpx_082eyH4gi-K-M1v1YGzKU",
-    authDomain: "south-church-library.firebaseapp.com",
-    databaseURL: "https://south-church-library.firebaseio.com",
-    projectId: "south-church-library",
-    storageBucket: "south-church-library.appspot.com",
-    messagingSenderId: "695036619849",
-    appId: "1:695036619849:web:5e99fa7a4f64cec2daa398",
-    measurementId: "G-MRXNED32DZ"
-};
-
-/**
- * initApp handles setting up UI event listeners and registering Firebase auth listeners:
- *  - onAuthStateChanged: This listener is called when the user is signed in or
- *    out, and that is where we update the UI.
- */
-function initApp() {
-    // Initialize Firebase
-    setApp(initializeApp(firebaseConfig));
-
-    // Start firebase services and globalize them.
-    // TODO: Start using analytics and performance properly
-    setAnalytics(getAnalytics(app));
-    logEvent(analytics, "app_open");
-
-    setPerformance(getPerformance(app));
-    // TODO: Low Priority: Try to get FID to work nativly rather than using a custom trace
-    onCLS(sendToFirebase);
-    onLCP(sendToFirebase);
-    onTTFB(sendToFirebase);
-
-    setDb(getFirestore(app));
-
-    setStorage(getStorage(app));
-
-    setAuth(getAuth(app));
-
-    // Start App Check
-    // WARNING: DO NOT USE THIS IN PRODUCTION
-    // self.FIREBASE_APPCHECK_DEBUG_TOKEN = "INSERT_TOKEN_HERE";
-    // eslint-disable-next-line
-    const appCheck = initializeAppCheck(app, {
-        provider: new ReCaptchaV3Provider("6LcpTm0bAAAAALfsopsnY-5aX2BC7nAukEDHtKDu"),
-        isTokenAutoRefreshEnabled: true
-    });
-
-    // Listening for auth state changes.
-    return new Promise<void>((resolve, reject) => {
-        try {
-            if (!auth) {
-                reject("Auth is not initialized.");
-                return;
-            }
-            onAuthStateChanged(auth, (user) => {
-                if (user) {
-                    // User is signed in.
-                    console.log("User is signed in.");
-
-                    // If remember me was not checked, start a timer to detect inactivity
-                    if (
-                        (
-                            auth as unknown as {
-                                persistenceManager?: { persistence?: { type?: string } };
-                            }
-                        ).persistenceManager?.persistence?.type == "SESSION"
-                    ) {
-                        startLogoutTimer();
-                        // Sets event listeners for the logout timer
-                        window?.addEventListener("mousemove", resetLogoutTimer);
-                        window?.addEventListener("keypress", resetLogoutTimer);
-                        window?.addEventListener("click", resetLogoutTimer);
-                        window?.addEventListener("scroll", resetLogoutTimer);
-                        window?.addEventListener("touchmove", resetLogoutTimer); // This is for mobile
-                    }
-
-                    // If user has just signed in, don't bother updating info a second time
-                    // TODO: maybe add something to do with time since last page load?
-                    const millisecondsSinceSignup =
-                        new Date().getTime() - new Date(user.metadata.creationTime ?? "").getTime();
-                    if (millisecondsSinceSignup < 30000) {
-                        resolve(undefined);
-                        return;
-                    }
-
-                    const date = new Date();
-                    const emailVerified = user.emailVerified;
-                    updateDoc(doc(db, "users", user.uid), {
-                        lastSignInTime: date,
-                        emailVerified: emailVerified
-                    }).catch((error) => {
-                        console.warn(
-                            "The last sign in time could not be updated, likely not a problem if the user just signed up."
-                        );
-                        if (error) console.warn(error);
-                    });
-
-                    // Check if the user is an admin and add the Admin Dashboard link if they are
-                    isAdminCheck(true).then((result) => {
-                        if (result && (document.getElementById("admin-link") as HTMLInputElement).innerHTML == "") {
-                            (document.getElementById("admin-link") as HTMLInputElement).innerHTML = "Admin Dashboard";
-                        }
-                    });
-                } else {
-                    // User is signed out.
-                    console.log("User is signed out.");
-                    stopLogoutTimer();
-                }
-                updateUserAccountInfo()
-                    .then(() => {
-                        resolve(undefined);
-                    })
-                    .catch(() => {
-                        openModal("error", "Please contact an administrator for support.", "Error Logging In");
-                        signOut(auth).then(() => {
-                            window.location.href = "/";
-                        });
-                    });
-            });
-        } catch (err) {
-            reject(err);
-        }
-    });
-}
-
-let worker: Worker;
-/**
- * @description Starts a timer to log the user out after inactivity (if "Remember me" was not checked).
- */
-function startLogoutTimer() {
-    // If the user is not active for 5 minutes, log them out
-    if (!window.Worker) {
-        console.warn("Web Workers are not supported in this browser. The logout timer will not work.");
-        return;
-    }
-    // Prevent multiple workers from being created
-    if (worker) {
-        return;
-    }
-
-    // Create the worker
-    worker = new Worker(new URL("./logoutTimer.js", import.meta.url));
-    // Start the worker
-    worker.postMessage("start");
-    // Listen for messages from the workers
-    worker.onmessage = (event: MessageEvent) => {
-        if (event.data.command == "logout") {
-            if (!auth) {
-                console.error("Auth is not initialized.");
-                return;
-            }
-            signOut(auth).then(() => {
-                window.location.href = "/";
-            });
-        } else if (event.data.command == "show") {
-            // Stop the active event listerners so the user can interact with the modal
-            window?.removeEventListener("mousemove", resetLogoutTimer);
-            window?.removeEventListener("keypress", resetLogoutTimer);
-            window?.removeEventListener("click", resetLogoutTimer);
-            window?.removeEventListener("scroll", resetLogoutTimer);
-            window?.removeEventListener("touchmove", resetLogoutTimer);
-            const timeRemaining = event.data.timeRemaining;
-            openModal(
-                "issue",
-                'To protect your account, you will be logged out soon unless you interact with the page.<br><br><span id="logout-time-remaining">5:00</span> ',
-                "Are you still there?",
-                "Stay Logged In",
-                () => {
-                    worker.postMessage("reset");
-                    // Sets event listeners for the logout timer
-                    window?.addEventListener("mousemove", resetLogoutTimer);
-                    window?.addEventListener("keypress", resetLogoutTimer);
-                    window?.addEventListener("click", resetLogoutTimer);
-                    window?.addEventListener("scroll", resetLogoutTimer);
-                    window?.addEventListener("touchmove", resetLogoutTimer); // This is for mobile
-                },
-                "Log Out",
-                () => {
-                    signOut(auth).then(() => {
-                        window.location.href = "/";
-                    });
-                }
-            );
-            (document.getElementById("logout-time-remaining") as HTMLElement).style.setProperty(
-                "font-weight",
-                String("bold")
-            );
-            (document.getElementById("logout-time-remaining") as HTMLElement).style.setProperty(
-                "font-size",
-                String("24px")
-            );
-            (document.getElementById("logout-time-remaining") as HTMLElement).style.setProperty(
-                "text-align",
-                String("center")
-            );
-            (document.getElementById("logout-time-remaining")?.parentElement as HTMLElement)?.style.setProperty(
-                "display",
-                "grid"
-            );
-            (document.getElementById("logout-time-remaining") as HTMLInputElement).innerHTML =
-                Math.floor(timeRemaining / 60) + ":" + (timeRemaining % 60 < 10 ? "0" : "") + (timeRemaining % 60);
-        } else if (event.data.command == "update") {
-            const timeRemaining = event.data.timeRemaining;
-            (document.getElementById("logout-time-remaining") as HTMLInputElement).innerHTML =
-                Math.floor(timeRemaining / 60) + ":" + (timeRemaining % 60 < 10 ? "0" : "") + (timeRemaining % 60);
-        }
-    };
-}
-
-/**
- * @description Stops the logout timer.
- */
-function stopLogoutTimer() {
-    if (!worker) {
-        return;
-    }
-    worker.postMessage("stop");
-}
-
-/**
- * @description Resets the logout timer. This is called every time the user interacts with the page.
- */
-function resetLogoutTimer() {
-    if (!auth.currentUser) {
-        return;
-    }
-    worker.postMessage("reset");
-}
-
-/**
- * Send Core Web Vitals to Firebase
- * @param {Metric}
- * @return {void}
- * @author Kazunari Hara
- * @link Source: https://gist.github.com/herablog/f04f473b9d9a8f63848f63ce0aec3eff
- */
-function sendToFirebase({ name, delta, entries }: { name: string; delta: number; entries: unknown[] }) {
-    const metricNameMap: Record<string, string> = {
-        CLS: "Cumulative Layout Shift",
-        LCP: "Largest Contentful Paint",
-        FID: "First Input Delay",
-        TTFB: "Time To First Byte"
-    };
-
-    const startTime = Date.now();
-    let value = Math.round(name === "CLS" ? delta * 1000 : delta);
-    if (value == 0) {
-        value = 1;
-    }
-
-    entries.forEach(() => {
-        trace(performance, metricNameMap[name]).record(startTime, value);
-    });
-}
-
 /**
  * @description Updates the UI with the user's account information from the database.
  * @returns {Promise<void>} A promise that resolves when the user account info has been updated.
@@ -1314,20 +955,20 @@ export function updateEmailinUI(email: string) {
 /**
  * @description Signs the user out of the application. Then reloads the page.
  */
-function signOutUser() {
-    if (auth.currentUser) {
-        signOut(auth)
-            .then(() => {
-                // could change 'replace' to 'href' if we wanted to keep the page in the history
-                window.location.replace("/");
-            })
-            .catch((error) => {
-                openModal("error", "Unable to sign you out, please refresh the page and try again.");
-                console.error(error);
-            });
-    } else {
-        openModal("error", "Unable to sign you out. No user is currently signed in.");
-    }
-}
+// function signOutUser() {
+//     if (auth.currentUser) {
+//         signOut(auth)
+//             .then(() => {
+//                 // could change 'replace' to 'href' if we wanted to keep the page in the history
+//                 window.location.replace("/");
+//             })
+//             .catch((error) => {
+//                 openModal("error", "Unable to sign you out, please refresh the page and try again.");
+//                 console.error(error);
+//             });
+//     } else {
+//         openModal("error", "Unable to sign you out. No user is currently signed in.");
+//     }
+// }
 
 console.log("ajax.js has Loaded!");

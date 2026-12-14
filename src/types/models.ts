@@ -1,553 +1,11 @@
-import type { Analytics } from "firebase/analytics";
-import type { FirebaseApp } from "firebase/app";
-import type { Auth } from "firebase/auth";
-import type { Firestore, Timestamp } from "firebase/firestore";
-import type { FirebasePerformance } from "firebase/performance";
-import type { FirebaseStorage } from "firebase/storage";
-
-/**
- * @global
- * @type {FirebaseApp}
- * @description The global variable app which stores the Firebase App instance.
- */
-export let app: FirebaseApp;
-
-/**
- * @global
- * @param {FirebaseApp} newApp The app instance to set
- * @description Sets the global variable app to the new FirebaseApp instance.
- */
-export function setApp(newApp: FirebaseApp) {
-    app = newApp;
-}
-
-/**
- * @global
- * @type {Firestore}
- * @description The global variable db which stores the Firebase Firestore instance.
- */
-export let db: Firestore;
-
-/**
- * @global
- * @param {Firestore} newDb The Firestore instance to set
- * @description Sets the global variable db to the new Firestore instance.
- */
-export function setDb(newDb: Firestore) {
-    db = newDb;
-}
-
-/**
- * @global
- * @type {Analytics}
- * @description The global variable analytics which stores the Firebase Analytics instance.
- */
-export let analytics: Analytics;
-
-/**
- * @global
- * @param {Analytics} newAnalytics The Analytics instance to set
- * @description Sets the global variable analytics to the new Analytics instance.
- */
-export function setAnalytics(newAnalytics: Analytics) {
-    analytics = newAnalytics;
-}
-
-/**
- * @global
- * @type {Auth}
- * @description The global variable auth which stores the Firebase Authentication instance.
- */
-export let auth: Auth;
-
-/**
- * @global
- * @param {Auth} newAuth The Auth instance to set
- * @description Sets the global variable auth to the new Auth instance.
- */
-export function setAuth(newAuth: Auth) {
-    auth = newAuth;
-}
-
-/**
- * @global
- * @type {FirebasePerformance}
- * @description The global variable performance which stores the Firebase Performance instance.
- */
-export let performance: FirebasePerformance;
-
-/**
- * @global
- * @param {FirebasePerformance} newPerformance The Performance instance to set
- * @description Sets the global variable performance to the new Firebase Performance instance.
- */
-export function setPerformance(newPerformance: FirebasePerformance) {
-    performance = newPerformance;
-}
-
-/**
- * @global
- * @type {FirebaseStorage}
- * @description The global variable storage which stores the Firebase Storage instance.
- */
-export let storage: FirebaseStorage;
-
-/**
- * @global
- * @param {FirebaseStorage} newStorage The FirebaseStorage instance to set
- * @description Sets the global variable storage to the new Firebase Storage instance.
- */
-export function setStorage(newStorage: FirebaseStorage) {
-    storage = newStorage;
-}
+import type { Timestamp } from "firebase/firestore";
 
 export type BookDocument = {
     books: Book[];
     order: number;
 };
-/**
- * @global
- * @type {Book[][]} Specifically, an array of Book Documents each of which is an array of Book objects. The nested arrays have a maximum size of 100.
- * @description A global variable which stores the books in the database for the purposes of caching and searching.
- */
-export let bookDatabase: BookDocument[] | null = null;
 
 /**
- * @global
- * @param {Book[][]} newBookDatabase The book database to set
- * @description Sets the global variable bookDatabase to the new copy of the database.
- */
-export function setBookDatabase(newBookDatabase: BookDocument[] | null) {
-    bookDatabase = newBookDatabase;
-    if (iDB) {
-        iDB.transaction("globals", "readwrite").objectStore("globals").put(bookDatabase, "bookDatabase");
-    } else {
-        console.warn("IndexedDB wasn't updated.");
-    }
-}
-
-/**
- * @global
- * @type {Book[]}
- * @description A global variable which stores the books in order of the best match to the most recent search. This is used to display the search results.
- */
-export let searchCache: Book[] | null = null;
-
-/**
- * @global
- * @param {Book[]} newSearchCache The search cache to set
- * @description Sets the global variable searchCache to the new array of results.
- */
-export function setSearchCache(newSearchCache: Book[] | null) {
-    searchCache = newSearchCache;
-}
-
-/**
- * @global
- * @type {Date}
- * @description The global variable timeLastSearched which stores the last time a search was performed. This is used to determine whether or not to update the search cache.
- */
-export let timeLastSearched: Date | null = null;
-
-/**
- * @global
- * @param {Date} newTimeLastSearched The time to set
- * @description Sets the global variable timeLastSearched to the new time.
- */
-export function setTimeLastSearched(newTimeLastSearched: Date | null) {
-    timeLastSearched = newTimeLastSearched;
-    if (iDB) {
-        iDB.transaction("globals", "readwrite").objectStore("globals").put(timeLastSearched, "timeLastSearched");
-    } else {
-        console.warn("IndexedDB wasn't updated.");
-    }
-}
-
-/**
- * @global
- * @type {String}
- * @description The global variable currentPage which stores the name of the current page.
- */
-export let currentPage: string | null = null;
-
-/**
- * @global
- * @param {String} newCurrentPage The page to set
- * @description Sets the global variable currentPage to the new page name.
- */
-export function setCurrentPage(newCurrentPage: string) {
-    currentPage = newCurrentPage;
-}
-
-/**
- * @global
- * @type {String}
- * @description The global variable currentQuery which stores the current query string from the URL.
- */
-export let currentQuery: string | null = null;
-
-/**
- * @global
- * @param {String} newCurrentQuery The query to set
- * @description Sets the global variable currentQuery to the new query value.
- */
-export function setCurrentQuery(newCurrentQuery: string) {
-    currentQuery = newCurrentQuery;
-}
-
-/**
- * @global
- * @type {String}
- * @description The global variable currentHash which stores the current hash string from the URL.
- */
-export let currentHash: string | null = null;
-
-/**
- * @global
- * @param {String} newCurrentHash The hash to set
- * @description Sets the global variable currentHash to the new hash value.
- */
-export function setCurrentHash(newCurrentHash: string) {
-    currentHash = newCurrentHash;
-}
-
-/**
- * @global
- * @type {String}
- * @description The global variable currentPanel which stores the current panel string from the URL. This stores the current subpage of the current page.
- */
-export let currentPanel: string | null = null;
-
-/**
- * @global
- * @param {String} newcurrentPanel The panel to set
- * @description Sets the global variable currentPanel to the new panel name.
- */
-export function setCurrentPanel(newCurrentPanel: string) {
-    currentPanel = newCurrentPanel;
-}
-
-// Shouldn't need this anymore
-/**
- * @global
- * @type {HistoryManager}
- * @description The global variable historyManager which stores the history manager and the stack of history events.
- */
-// export let historyManager: HistoryManager | null = null;
-
-/**
- * @global
- * @param {Object} state the history state stored in the browser history (if there is one).
- * @description Sets the global variable historyManager to the new manager.
- */
-// export function setHistoryManager(state: HistoryManager) {
-//     if (state == undefined) {
-//         // There was no history found in the browser, so create a blank manager.
-//         // This happens on the first page load as well as any time the URL is edited manually.
-//         historyManager = new HistoryManager([], -1);
-//     } else {
-//         // There was history found in the browser, so create a manager with the history. This will happen if the user reloads the page.
-//         historyManager = new HistoryManager(state.stack, state.index);
-//     }
-// }
-
-/**
- * @global
- * @type {IDBDatabase}
- * @description The global variable iDB which stores the current state of the indexedDB.
- */
-export let iDB: IDBDatabase | null = null;
-
-/**
- * @global
- * @param {IDBDatabase} newIDB the new indexedDB to set
- * @description Sets the global variable iDB to the new indexedDB.
- */
-export function setIDB(newIDB: IDBDatabase) {
-    iDB = newIDB;
-}
-
-/**
- * @global
- * @type {String[]}
- * @description A global variable which stores the list of valid pages on the site. Used to determine whether or not to redirect to the 404 page.
- */
-export const directory = [
-    "account/overview",
-    "account/notifications",
-    "account/checkouts",
-    "account/security",
-    "admin/barcode",
-    "admin/editEntry",
-    "admin/editUser",
-    "admin/help",
-    "admin/inventory",
-    "admin/main",
-    "admin/report",
-    "admin/view",
-    "404",
-    "about",
-    "account",
-    "advancedSearch",
-    "help",
-    "login",
-    "main",
-    "result",
-    "search",
-    "signup",
-    "sitemap"
-];
-
-// Shouldn't need this anymore
-/**
- * @global
- * @class
- * @classdesc A class which manages the history and stores a stack of pages which can be navigated through using the browswer history.
- */
-// export class HistoryManager {
-//     [key: string]: unknown;
-//     stack: HistoryPage[] = [];
-//     currentIndex = -1;
-
-//     /**
-//      * @param {HistoryPage[]} stack A list of objects which contain the page extensions in the order that they have been visitied since the first page load, and optionally custom data.
-//      * @param {Number} currentIndex The index of the current page in the stack. Useful for stepping back and forth through the stack.
-//      */
-//     constructor(...args: unknown[]);
-//     constructor(stack: HistoryPage[], currentIndex: number) {
-//         const convertedStack: HistoryPage[] = [];
-//         stack.forEach((page: HistoryPage) => {
-//             convertedStack.push(new HistoryPage(page.name, page.customData, page.stateData));
-//         });
-//         this.stack = convertedStack;
-//         this.currentIndex = currentIndex;
-//     }
-
-//     /**
-//      * @param {String} name The name of the page to add to the stack.
-//      * @param {Object} customData Any custom data to add to the page. This is optional.
-//      * @param {Object} stateData Any state data to save. This is optional.
-//      * @description Adds the information to a HistoryPage, adds it to the stack and sets it as the current page using the currentIndex.
-//      */
-//     push(name: string, customData = null, stateData = null, first = false) {
-//         // If we are somewhere in the past, remove all pages after the current page
-//         if (this.currentIndex < this.stack.length - 1) {
-//             this.remove(this.currentIndex + 1, this.stack.length - this.currentIndex - 1);
-//         }
-//         if (name.charAt(0) != "/") {
-//             name = "/" + name;
-//         }
-//         let stateDataKey = undefined; // Tells HistoryPage not to generate a key
-//         // Save the state data
-//         if (stateData != null) {
-//             stateDataKey = null; // Will be set by HistoryPage
-//         }
-//         // Add the page to the stack
-//         this.stack.push(new HistoryPage(name, customData, stateDataKey));
-//         this.currentIndex++;
-//         // If this is not the first time we are running this, add to the browser history
-//         if (!first) {
-//             window.history.pushState({ stack: this.stack, index: this.currentIndex }, "", name);
-//         }
-//         if (stateData != null) {
-//             // Save the state data
-//             stateDataKey = this.stack[this.currentIndex].stateData;
-//             if (!iDB) {
-//                 console.error("iDB is not initialized");
-//                 return;
-//             }
-//             iDB.transaction("historyStates", "readwrite").objectStore("historyStates").put(stateData, stateDataKey);
-//         }
-//     }
-
-//     /**
-//      * @param {String} name The name of the page to add to the stack.
-//      * @param {Object} customData Any custom data to add to the page. This is optional.
-//      * @param {Object} stateData Any state data to save. This is optional.
-//      * @description Updates the current page in the history stack and then updates the browser history.
-//      */
-//     update(name: string | null, customData: object | null = null, stateData: Record<string, unknown> | null = null) {
-//         if (name == undefined) {
-//             name = this.stack[this.currentIndex].name;
-//         } else if (name.charAt(0) != "/") {
-//             name = "/" + name;
-//         }
-//         // Get the state data key
-//         let stateDataKey = this.stack[this.currentIndex].stateData;
-//         if (!stateDataKey && stateData) {
-//             // If there is no state data key, but there is state data, generate a new key
-//             this.stack[this.currentIndex] = new HistoryPage(name, customData, stateData);
-//             stateDataKey = this.stack[this.currentIndex].stateData;
-//         }
-//         // Update the current page in the stack
-//         this.stack[this.currentIndex].update(name, customData);
-//         // Update the history
-//         setTimeout(() => {
-//             window.history.replaceState({ stack: this.stack, index: this.currentIndex }, "", name);
-//         }, 10);
-//         // Save the state data
-//         if (stateData) {
-//             if (!iDB) {
-//                 console.error("iDB is not initialized");
-//                 return;
-//             }
-//             iDB.transaction("historyStates", "readwrite").objectStore("historyStates").put(stateData, stateDataKey);
-//         }
-//     }
-
-//     /**
-//      * @description Removes the top page from the stack and sets the previous page as the current page using the currentIndex.
-//      * @returns {HistoryPage} The current page in the stack.
-//      */
-//     pop() {
-//         this.currentIndex--;
-//         return this.stack.pop();
-//     }
-
-//     /**
-//      * @description Gets the page at the specified index relative to the current page.
-//      * @param {Number} relativeIndex The index of the page relative to the current page. Defaults to 0.
-//      * @returns {HistoryPage} The page at the specified index.
-//      */
-//     get(relativeIndex = 0) {
-//         return this.stack[this.currentIndex + relativeIndex];
-//     }
-
-//     /**
-//      * @param {HistoryPage} item The item to insert into the stack.
-//      * @param {Number} index The index to insert the item at.
-//      * @description Inserts an item into the stack at the specified index.
-//      */
-//     insert(item: HistoryPage, index: number) {
-//         this.stack.splice(index, 0, item);
-//     }
-
-//     /**
-//      * @param {Number} index The index of the item to remove.
-//      * @param {Number} count The number fo entries you want to remove. Defaults to 1.
-//      * @description Removes a number items from the stack at the specified index.
-//      */
-//     remove(index: number, count = 1) {
-//         this.stack.splice(index, count);
-//         if (this.currentIndex >= index) {
-//             this.currentIndex -= count;
-//         }
-//     }
-
-//     /**
-//      * @param {String} name The item to add to the stack.
-//      * @param {Object} customData Any custom data to add to the page. This is optional.
-//      * @param {Object} stateData Any state data to save. This is optional.
-//      * @description Used to add the first item to the stack.
-//      */
-//     first(name: string, customData = null, stateData = null) {
-//         if (name.charAt(0) != "/") {
-//             name = "/" + name;
-//         }
-//         if (this.stack.length == 0 && this.currentIndex == -1) {
-//             // This will only run if there was no history found.
-//             this.push(name, customData, stateData, true);
-//             window.history.replaceState(
-//                 {
-//                     stack: this.stack,
-//                     index: this.currentIndex
-//                 },
-//                 "",
-//                 name
-//             );
-//             if (history.scrollRestoration) {
-//                 history.scrollRestoration = "manual";
-//             }
-//         }
-//     }
-
-//     /**
-//      * @description Used to get a state data object from IndexedDB.
-//      * @param {String} stateDataKey
-//      * @returns {Promise<String>} A promise which resolves with the state data in the form of a string
-//      */
-//     static getFromIDB(stateDataKey: string): Promise<string> {
-//         return new Promise<string>((resolve, reject) => {
-//             if (!stateDataKey) {
-//                 throw new Error("stateDataKey is undefined");
-//             }
-//             if (!iDB) {
-//                 throw new Error("iDB is not initialized");
-//             }
-//             const request = iDB.transaction("historyStates").objectStore("historyStates").get(stateDataKey);
-//             request.onsuccess = () => {
-//                 // Convert JSON Objects to Book Objects
-//                 if (request.result.searchPageData) {
-//                     const searchPageData = request.result.searchPageData;
-//                     searchPageData.books = searchPageData.books.map((book: Book) => Book.createFromObject(book));
-//                     searchPageData.browseResultsArray = searchPageData.browseResultsArray.map((book: Book) =>
-//                         Book.createFromObject(book)
-//                     );
-//                     searchPageData.resultsArray = searchPageData.resultsArray.map((book: Book) =>
-//                         Book.createFromObject(book)
-//                     );
-//                     request.result.searchPageData = searchPageData;
-//                 }
-//                 if (request.result.homeBookBoxes) {
-//                     let homeBookBoxes = request.result.homeBookBoxes;
-//                     homeBookBoxes = homeBookBoxes.map((book: Book) => Book.createFromObject(book));
-//                     request.result.homeBookBoxes = homeBookBoxes;
-//                 }
-
-//                 resolve(request.result);
-//             };
-//             request.onerror = () => {
-//                 reject(request.error);
-//             };
-//         });
-//     }
-// }
-
-// Shouldn't need this anymore
-/**
- * @global
- * @class
- * @classdesc A class which represents an entry in the history which can be navigated through using the browswer.
- */
-// export class HistoryPage {
-//     [key: string]: unknown;
-//     name = "";
-//     customData: object | null = null;
-//     stateData: string | null = null;
-//     /**
-//      *
-//      * @param {String} name A string containing the path of the page.
-//      * @param {Object} customData An object containing any custom data that should be stored with the page.
-//      * @param {String} stateData A string containing the state data key. This is optional.
-//      */
-//     constructor(...args: unknown[]);
-//     constructor(name: string, customData: object | null, stateData: string | null) {
-//         this.name = name;
-//         this.customData = customData;
-//         if (stateData && !isNaN(Date.parse(stateData))) {
-//             this.stateData = stateData;
-//         } else if (stateData) {
-//             this.stateData = new Date().toISOString();
-//         } else {
-//             this.stateData = null;
-//         }
-//     }
-
-//     /**
-//      * @description Updates and existing History Page, but keeps the state Data key the same.
-//      * @param {String} name A string containing the path of the page.
-//      * @param {Object} customData An object containing any custom data that should be stored with the page.
-//      */
-//     update(name: string, customData = null) {
-//         this.name = name;
-//         if (customData != null) {
-//             this.customData = customData;
-//         }
-//     }
-// }
-
-/**
- * @global
  * @class
  * @classdesc A class which represents a Book.
  */
@@ -954,7 +412,6 @@ export class Book {
 }
 
 /**
- * @global
  * @class
  * @classdesc A person, such as an author or illustrator
  */
@@ -996,7 +453,6 @@ export class Person {
 }
 
 /**
- * @global
  * @class
  * @classdesc The audience for a book
  */
@@ -1004,8 +460,8 @@ export class Audience {
     children: boolean | null;
     youth: boolean | null;
     adult: boolean | null;
+
     /**
-     *
      * @param {Boolean} children
      * @param {Boolean} youth
      * @param {Boolean} adult
@@ -1034,7 +490,6 @@ export class Audience {
     }
 
     /**
-     *
      * @returns {Boolean} A boolean representing whether or not the audience is specified.
      */
     isNone(): boolean {
@@ -1071,7 +526,6 @@ export class Audience {
 }
 
 /**
- * @global
  * @class
  * @classdesc A user of the library
  */
@@ -1095,6 +549,7 @@ export class User {
     notificationsOn: boolean | null;
     emailVerified: boolean | null;
     isDisabled: boolean | null;
+
     /**
      * @param {Number} cardNumber
      * @param {String} firstName
@@ -1234,7 +689,6 @@ export class User {
 }
 
 /**
- * @global
  * @class
  * @classdesc An object representing a checkout event and its status.
  */
@@ -1245,6 +699,7 @@ export class Checkout {
     dueDate: Date | null;
     checkinTime: Date | null;
     resolved: boolean;
+
     /**
      * @param {Number} book the book's barcode number
      * @param {Number} user the user's card number

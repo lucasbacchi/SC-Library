@@ -11,9 +11,9 @@ import {
     type User
 } from "firebase/auth";
 import { auth } from "../firebase";
+import { apiFetch } from "~/api";
 import { MessageBox, safeRedirect, type Message } from "../authUtils";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 /** Firebase rejects passwords shorter than 6 characters. */
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -118,11 +118,11 @@ export default function SignUpPage() {
 
             // Save the profile and get a card number from the backend.
             const state = form.state.trim().toUpperCase();
-            const response = await fetch(`${API_URL}/users/register`, {
+            const response = await apiFetch("/users/register", {
                 method: "POST",
+                requireAuth: createdUser,
                 headers: {
-                    "Content-Type": "application/json",
-                    Authorization: "Bearer " + (await createdUser.getIdToken())
+                    "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
                     firstName: form.firstName.trim(),

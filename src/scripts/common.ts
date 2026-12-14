@@ -12,19 +12,50 @@ import {
     type DocumentData
 } from "firebase/firestore";
 import { isAdminCheck, updateEmailinUI } from "./ajax";
-import {
-    timeLastSearched,
-    setTimeLastSearched,
-    db,
-    setBookDatabase,
-    bookDatabase,
-    setSearchCache,
-    auth,
-    analytics,
-    Book,
-    User,
-    type BookDocument
-} from "./globals";
+import { apiFetch } from "~/api";
+import { analytics, auth, firestore as db } from "~/firebase";
+import { Book, User, type BookDocument } from "~/types/models";
+
+export let bookDatabase: BookDocument[] | null = null;
+export function setBookDatabase(newBookDatabase: BookDocument[] | null) {
+    bookDatabase = newBookDatabase;
+}
+
+export let searchCache: Book[] | null = null;
+export function setSearchCache(newSearchCache: Book[] | null) {
+    searchCache = newSearchCache;
+}
+
+export let timeLastSearched: Date | null = null;
+export function setTimeLastSearched(newTimeLastSearched: Date | null) {
+    timeLastSearched = newTimeLastSearched;
+}
+
+// export const directory = [
+//     "account/overview",
+//     "account/notifications",
+//     "account/checkouts",
+//     "account/security",
+//     "admin/barcode",
+//     "admin/editEntry",
+//     "admin/editUser",
+//     "admin/help",
+//     "admin/inventory",
+//     "admin/main",
+//     "admin/report",
+//     "admin/view",
+//     "404",
+//     "about",
+//     "account",
+//     "advancedSearch",
+//     "help",
+//     "login",
+//     "main",
+//     "result",
+//     "search",
+//     "signup",
+//     "sitemap"
+// ];
 
 /************
 BEGIN SEARCH
@@ -83,7 +114,7 @@ export function updateBookDatabase(forced = false) {
                     if (!bookDatabase) {
                         throw new Error("bookDatabase is not initialized.");
                     }
-                    setBookDatabase(bookDatabase); // This may seem redundant, but it's not. It's to make sure that the bookDatabase is updated in indexedDB.
+                    setBookDatabase(bookDatabase);
                     resolve(undefined);
                 })
                 .catch((error) => {
@@ -469,6 +500,7 @@ export function removeURLValue(param: string, mightReturnEmpty = false) {
         }
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     answer = window.location.pathname + answer;
     // If the URL is different, push it to the history
     // if (!historyManager) {
@@ -681,12 +713,11 @@ export async function sendEmail(
         throw new Error("A signed-in user is required");
     }
 
-    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8080";
-    const response = await fetch(`${apiUrl}/mail/send`, {
+    const response = await apiFetch("/mail/send", {
         method: "POST",
+        requireAuth: true,
         headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${await auth.currentUser.getIdToken()}`
+            "Content-Type": "application/json"
         },
         body: JSON.stringify({ to, subject, text, html, cc, bcc, from, replyTo, headers, attachments })
     });

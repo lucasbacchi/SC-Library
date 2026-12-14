@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { onAuthStateChanged, sendEmailVerification, updateProfile, type User } from "firebase/auth";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
-import { auth, firestore } from "../../firebase";
+import { sendEmailVerification, updateProfile } from "firebase/auth";
+import { collection, doc, updateDoc } from "firebase/firestore";
+import { useOutletContext } from "react-router";
+import type { AccountPageContext } from "../AccountPage";
+import { useApp } from "~/context/AppContext";
 
 // Shows a 10-digit card number as "2 1711 00009", the same pattern as book barcodes. Anything else is shown as stored.
 function formatCardNumber(value: unknown): string {
@@ -13,9 +15,10 @@ function formatCardNumber(value: unknown): string {
 }
 
 export default function OverviewPage() {
-    const [user, setUser] = useState<User | null>(auth.currentUser);
-    const [firstName, setFirstName] = useState("");
-    const [lastName, setLastName] = useState("");
+    const { db } = useApp();
+    const { user, authUser } = useOutletContext<AccountPageContext>();
+    const [firstNameInput, setFirstNameInput] = useState("");
+    const [lastNameInput, setLastNameInput] = useState("");
     const [saved, setSaved] = useState({ firstName: "", lastName: "" });
     const [cardNumber, setCardNumber] = useState("");
     const [loading, setLoading] = useState(true);
@@ -24,41 +27,20 @@ export default function OverviewPage() {
     const [message, setMessage] = useState("");
     const [error, setError] = useState("");
 
-    // Keep track of who is logged in.
-    useEffect(() => onAuthStateChanged(auth, setUser), []);
+    const trimmedFirst = firstNameInput.trim();
+    const trimmedLast = lastNameInput.trim();
+    const changed = trimmedFirst !== saved.firstName || trimmedLast !== saved.lastName;
 
-    // Load this person's profile from users/{uid}.
+    const USERS_COLLECTION = collection(db, "users");
+
     useEffect(() => {
         if (!user) return;
-        let cancelled = false;
-        setLoading(true);
-        getDoc(doc(firestore, "users", user.uid))
-            .then((snap) => {
-                if (cancelled) return;
-                const data = snap.data() ?? {};
-                const first = typeof data.firstName === "string" ? data.firstName : "";
-                const last = typeof data.lastName === "string" ? data.lastName : "";
-                setFirstName(first);
-                setLastName(last);
-                setSaved({ firstName: first, lastName: last });
-                setCardNumber(formatCardNumber(data.cardNumber));
-            })
-            .catch((err) => {
-                if (cancelled) return;
-                console.error("Error loading profile:", err);
-                setError("Your account details could not be loaded. Please try again later.");
-            })
-            .finally(() => {
-                if (!cancelled) setLoading(false);
-            });
-        return () => {
-            cancelled = true;
-        };
+        setFirstNameInput(user.firstName ?? "");
+        setLastNameInput(user.lastName ?? "");
+        setSaved({ firstName: user.firstName ?? "", lastName: user.lastName ?? "" });
+        setCardNumber(formatCardNumber(user.cardNumber));
+        setLoading(false);
     }, [user]);
-
-    const trimmedFirst = firstName.trim();
-    const trimmedLast = lastName.trim();
-    const changed = trimmedFirst !== saved.firstName || trimmedLast !== saved.lastName;
 
     // Unlock the name boxes.
     function handleEdit() {
@@ -69,8 +51,8 @@ export default function OverviewPage() {
 
     // Put back the saved names and lock the boxes again.
     function handleCancel() {
-        setFirstName(saved.firstName);
-        setLastName(saved.lastName);
+        setFirstNameInput(saved.firstName);
+        setLastNameInput(saved.lastName);
         setMessage("");
         setError("");
         setEditing(false);
@@ -78,7 +60,7 @@ export default function OverviewPage() {
 
     // Save first and last name. The rules don't allow changing uid, cardNumber or dateCreated, and we don't touch them.
     async function handleSave() {
-        if (!user) return;
+        if (!user?.uid) return;
         setMessage("");
         setError("");
         if (!trimmedFirst || !trimmedLast) {
@@ -87,10 +69,10 @@ export default function OverviewPage() {
         }
         setSaving(true);
         try {
-            await updateDoc(doc(firestore, "users", user.uid), { firstName: trimmedFirst, lastName: trimmedLast });
-            await updateProfile(user, { displayName: `${trimmedFirst} ${trimmedLast}` });
-            setFirstName(trimmedFirst);
-            setLastName(trimmedLast);
+            await updateDoc(doc(USERS_COLLECTION, user.uid), { firstName: trimmedFirst, lastName: trimmedLast });
+            await updateProfile(authUser, { displayName: `${trimmedFirst} ${trimmedLast}` });
+            setFirstNameInput(trimmedFirst);
+            setLastNameInput(trimmedLast);
             setSaved({ firstName: trimmedFirst, lastName: trimmedLast });
             setEditing(false);
             setMessage("Your changes have been saved.");
@@ -103,12 +85,12 @@ export default function OverviewPage() {
     }
 
     // Send a verification email to the address they log in with.
-    async function handleVerify() {
+    async function handleEmailVerify() {
         if (!user) return;
         setMessage("");
         setError("");
         try {
-            await sendEmailVerification(user);
+            await sendEmailVerification(authUser);
             setMessage(`We sent a verification link to ${user.email}.`);
         } catch (err) {
             console.error("Error sending verification email:", err);
@@ -130,8 +112,8 @@ export default function OverviewPage() {
                     id="setting-first-name"
                     placeholder="Enter your First Name"
                     className="account-input"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
+                    value={firstNameInput}
+                    onChange={(e) => setFirstNameInput(e.target.value)}
                     disabled={namesLocked}
                 />
             </div>
@@ -142,8 +124,8 @@ export default function OverviewPage() {
                     id="setting-last-name"
                     placeholder="Enter your Last Name"
                     className="account-input"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
+                    value={lastNameInput}
+                    onChange={(e) => setLastNameInput(e.target.value)}
                     disabled={namesLocked}
                 />
             </div>
@@ -158,9 +140,9 @@ export default function OverviewPage() {
                             id="email-verified-link"
                             tabIndex={0}
                             role="button"
-                            onClick={handleVerify}
+                            onClick={handleEmailVerify}
                             onKeyDown={(e) => {
-                                if (e.key === "Enter") handleVerify();
+                                if (e.key === "Enter") handleEmailVerify();
                             }}
                         >
                             here

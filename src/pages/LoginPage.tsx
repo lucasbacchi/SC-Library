@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import { NavLink, useNavigate, useSearchParams } from "react-router";
 import {
     browserLocalPersistence,
@@ -7,11 +7,11 @@ import {
     sendPasswordResetEmail,
     setPersistence,
     signInWithEmailAndPassword,
-    signOut,
     type User
 } from "firebase/auth";
 import { auth } from "../firebase";
 import { looksLikeEmail, MessageBox, safeRedirect, type Message } from "../authUtils";
+import { useUser } from "~/context/UserContext";
 
 /** Turns Firebase's error codes into plain messages. */
 function loginErrorMessage(code: string): string {
@@ -35,6 +35,7 @@ function loginErrorMessage(code: string): string {
 }
 
 export default function LoginPage() {
+    const { signOut } = useUser();
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const redirect = safeRedirect(searchParams.get("redirect"));
@@ -51,7 +52,7 @@ export default function LoginPage() {
         return onAuthStateChanged(auth, setCurrentUser);
     }, []);
 
-    async function handleSubmit(event: FormEvent) {
+    async function handleSubmit(event: SubmitEvent) {
         event.preventDefault();
         if (submitting) return;
         if (!email.trim() || !password) {
@@ -101,7 +102,7 @@ export default function LoginPage() {
     }
 
     async function handleLogOut() {
-        await signOut(auth);
+        await signOut();
         setMessage({ title: "Logged Out", text: "You have been logged out." });
     }
 

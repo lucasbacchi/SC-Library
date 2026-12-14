@@ -1,24 +1,27 @@
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, updateProfile } from "firebase/auth";
 import { doc, updateDoc } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { updateUserAccountInfo } from "./ajax";
+// import { updateUserAccountInfo } from "./ajax";
 import {
-    buildBookBox,
+    // buildBookBox,
     createOnClick,
     encodeHTML,
     getUser,
-    openModal,
-    sendEmailVerificationToUser,
-    setupWindowBeforeUnload,
-    updateUserEmail
+    openModal
+    // sendEmailVerificationToUser,
+    // setupWindowBeforeUnload,
+    // updateUserEmail
 } from "./common";
-import { auth, Book, currentPanel, db, directory, setCurrentPanel, storage, User } from "./globals";
+import { auth, firestore as db, storage } from "~/firebase";
+// import { Book, User } from "~/types/models";
+
+// const currentPanel: string | null = null;
 
 /**
  * @description Sets up the account page. This includes loading the user's information from the database and setting up the event listeners for the page.
  * @param {String} pageQuery The query string of the page from goToPage()
  */
-export function setupAccountPage(pageQuery: string) {
+export function setupAccountPage(/*pageQuery: string*/) {
     if (!auth) {
         console.error("Auth is not defined.)");
         return;
@@ -35,11 +38,11 @@ export function setupAccountPage(pageQuery: string) {
     updateAccountPageInfo();
 
     // Sends the user to the correct panel based on the query string
-    if (pageQuery.substring(1) != "" && directory.includes("account/" + pageQuery.substring(1))) {
-        goToSettingsPanel(pageQuery.substring(1));
-    } else {
-        goToSettingsPanel("overview");
-    }
+    // if (pageQuery.substring(1) != "" && directory.includes("account/" + pageQuery.substring(1))) {
+    //     goToSettingsPanel(pageQuery.substring(1));
+    // } else {
+    //     goToSettingsPanel("overview");
+    // }
 
     // If a user clicks the button to change their pfp, click the input button
     createOnClick(document.getElementById("account-image-overlay")! as HTMLDivElement, () => {
@@ -90,32 +93,32 @@ function updateAccountPageInfo() {
 /**
  * @description Sets up the account overview panel including filling the fields with the user's information and creating event listeners.
  */
-function setupAccountOverview() {
-    getUser()
-        .then((user) => {
-            if (!user || !user.firstName || !user.lastName || !user.email || !user.cardNumber) {
-                console.error("User information is not defined.");
-                return;
-            }
-            fillAccountOverviewFields(user.firstName, user.lastName, user.email, user.cardNumber);
+// function setupAccountOverview() {
+//     getUser()
+//         .then((user) => {
+//             if (!user || !user.firstName || !user.lastName || !user.email || !user.cardNumber) {
+//                 console.error("User information is not defined.");
+//                 return;
+//             }
+//             fillAccountOverviewFields(user.firstName, user.lastName, user.email, user.cardNumber);
 
-            // If the user attempts to leave, let them know if they have unsaved changes.
-            setupWindowBeforeUnload(() => checkForChangedFields(user), user);
-        })
-        .catch((error) => {
-            console.error(error);
-            openModal(
-                "error",
-                "There was an error getting your account information from the database. Please try again later."
-            );
-        });
+//             // If the user attempts to leave, let them know if they have unsaved changes.
+//             setupWindowBeforeUnload(() => checkForChangedFields(user), user);
+//         })
+//         .catch((error) => {
+//             console.error(error);
+//             openModal(
+//                 "error",
+//                 "There was an error getting your account information from the database. Please try again later."
+//             );
+//         });
 
-    createOnClick(document.querySelector(".save-button")! as HTMLButtonElement, updateAccount);
-    createOnClick(
-        document.getElementById("send-email-verification")! as HTMLButtonElement,
-        sendEmailVerificationToUser
-    );
-}
+//     createOnClick(document.querySelector(".save-button")! as HTMLButtonElement, updateAccount);
+//     createOnClick(
+//         document.getElementById("send-email-verification")! as HTMLButtonElement,
+//         sendEmailVerificationToUser
+//     );
+// }
 
 /**
  * @description Fills the account overview fields with the user's information.
@@ -124,275 +127,277 @@ function setupAccountOverview() {
  * @param {String} email the user's email address
  * @param {Number} cardNumber the user's card number
  */
-function fillAccountOverviewFields(firstName: string, lastName: string, email: string, cardNumber: number | string) {
-    if (firstName && firstName != "") {
-        (document.getElementById("setting-first-name") as HTMLInputElement).value = firstName;
-    }
-    if (lastName && lastName != "") {
-        (document.getElementById("setting-last-name") as HTMLInputElement).value = lastName;
-    }
-    if (email && email != "") {
-        (document.getElementById("setting-email") as HTMLInputElement).value = email;
-    }
-    if (auth?.currentUser && !auth.currentUser.emailVerified) {
-        (document.getElementById("email-verified") as HTMLElement).style.display = "";
-    }
-    cardNumber = cardNumber.toString();
-    cardNumber = cardNumber.substring(0, 1) + " " + cardNumber.substring(1, 5) + " " + cardNumber.substring(5);
-    if (cardNumber && cardNumber != "") {
-        (document.getElementById("setting-card-number") as HTMLInputElement).value = cardNumber;
-    }
-}
+// function fillAccountOverviewFields(firstName: string, lastName: string, email: string, cardNumber: number | string) {
+//     if (firstName && firstName != "") {
+//         (document.getElementById("setting-first-name") as HTMLInputElement).value = firstName;
+//     }
+//     if (lastName && lastName != "") {
+//         (document.getElementById("setting-last-name") as HTMLInputElement).value = lastName;
+//     }
+//     if (email && email != "") {
+//         (document.getElementById("setting-email") as HTMLInputElement).value = email;
+//     }
+//     if (auth?.currentUser && !auth.currentUser.emailVerified) {
+//         (document.getElementById("email-verified") as HTMLElement).style.display = "";
+//     }
+//     cardNumber = cardNumber.toString();
+//     cardNumber = cardNumber.substring(0, 1) + " " + cardNumber.substring(1, 5) + " " + cardNumber.substring(5);
+//     if (cardNumber && cardNumber != "") {
+//         (document.getElementById("setting-card-number") as HTMLInputElement).value = cardNumber;
+//     }
+// }
 
 /**
  * @description Sets up the account checkouts page
  */
-function setupAccountCheckouts() {
-    const checkouts = getCheckouts();
-    createCheckouts(checkouts, "checkouts");
-}
+// function setupAccountCheckouts() {
+//     const checkouts = getCheckouts();
+//     createCheckouts(checkouts, "checkouts");
+// }
 
-/**
- * @description Sets up the account notifications page
- */
-function setupAccountNotifications() {
-    createOnClick(document.querySelector(".save-button")! as HTMLButtonElement, updateAccount);
-}
+// /**
+//  * @description Sets up the account notifications page
+//  */
+// function setupAccountNotifications() {
+//     createOnClick(document.querySelector(".save-button")! as HTMLButtonElement, updateAccount);
+// }
 
-/**
- * @description Sets up the account security page
- */
-function setupAccountSecurity() {
-    createOnClick(document.getElementById("change-password")! as HTMLButtonElement, changePassword);
-    createOnClick(document.getElementById("delete-account-button")! as HTMLButtonElement, deleteAccount);
-}
+// /**
+//  * @description Sets up the account security page
+//  */
+// function setupAccountSecurity() {
+//     createOnClick(document.getElementById("change-password")! as HTMLButtonElement, changePassword);
+//     createOnClick(document.getElementById("delete-account-button")! as HTMLButtonElement, deleteAccount);
+// }
 
 /**
  * @description Gets the user's checked out books from the database
  * @returns {Array<Book>} The user's checked out history.
  */
-function getCheckouts() {
-    // TODO: Get the user's checked out books from the database
-    return [];
-}
+// function getCheckouts() {
+//     // TODO: Get the user's checked out books from the database
+//     return [];
+// }
 
-/**
- * @description Creates the HTML elements for a checkout listing.
- * @param {Array<Book>} books the array of books to create HTML elements for
- * @param {String} str Used to determine which page the elements are being created for
- */
-function createCheckouts(books: Book[], str: string) {
-    if (books.length == 0) {
-        if (str == "checkouts") {
-            const p = document.createElement("p");
-            p.appendChild(document.createTextNode("You have no books checked out."));
-            (document.getElementById("checkouts")! as HTMLElement).appendChild(p);
-        }
-    }
-    for (let i = 0; i < books.length; i++) {
-        if (str == "checkouts")
-            (document.getElementById("checkouts")! as HTMLElement).appendChild(buildBookBox(books[i], "account"));
-    }
-}
+// /**
+//  * @description Creates the HTML elements for a checkout listing.
+//  * @param {Array<Book>} books the array of books to create HTML elements for
+//  * @param {String} str Used to determine which page the elements are being created for
+//  */
+// function createCheckouts(books: Book[], str: string) {
+//     if (books.length == 0) {
+//         if (str == "checkouts") {
+//             const p = document.createElement("p");
+//             p.appendChild(document.createTextNode("You have no books checked out."));
+//             (document.getElementById("checkouts")! as HTMLElement).appendChild(p);
+//         }
+//     }
+//     for (let i = 0; i < books.length; i++) {
+//         if (str == "checkouts")
+//             (document.getElementById("checkouts")! as HTMLElement).appendChild(buildBookBox(books[i], "account"));
+//     }
+// }
 
 /**
  * @description Updates the user's account information in the database if it has changed. Runs when the user clicks the Save button on the account page.
  */
-function updateAccount() {
-    if (!auth) {
-        console.error("Auth is not defined.");
-        return;
-    }
-    const user = auth.currentUser;
-    getUser().then((userObject) => {
-        if (!checkForChangedFields(userObject)) {
-            openModal("info", "There are no changes to save.");
-            return;
-        }
+// function updateAccount() {
+//     if (!auth) {
+//         console.error("Auth is not defined.");
+//         return;
+//     }
+//     const user = auth.currentUser;
+//     getUser().then((userObject) => {
+//         if (!checkForChangedFields(userObject)) {
+//             openModal("info", "There are no changes to save.");
+//             return;
+//         }
 
-        // If the names were changed, update them.
-        if (
-            ((document.getElementById("setting-first-name") as HTMLInputElement).value != userObject.firstName &&
-                (document.getElementById("setting-first-name") as HTMLInputElement).value != undefined) ||
-            ((document.getElementById("setting-last-name") as HTMLInputElement).value != userObject.lastName &&
-                (document.getElementById("setting-last-name") as HTMLInputElement).value != undefined)
-        ) {
-            if (!db) {
-                console.error("Database is not defined.");
-                return;
-            }
-            if (!user) {
-                console.error("User is not defined.");
-                return;
-            }
-            updateDoc(doc(db, "users", user.uid), {
-                firstName: (document.getElementById("setting-first-name") as HTMLInputElement).value,
-                lastName: (document.getElementById("setting-last-name") as HTMLInputElement).value,
-                lastUpdated: new Date()
-            })
-                .then(() => {
-                    // Assuming there was no problem with the update, set the new values on the index page and the account page.
-                    updateUserAccountInfo();
-                    updateAccountPageInfo();
-                    openModal("success", "Your name was saved successfully.");
-                })
-                .catch((error) => {
-                    openModal("error", "An error has occured. Please try again later.");
-                    console.error(error);
-                });
-        }
+//         // If the names were changed, update them.
+//         if (
+//             ((document.getElementById("setting-first-name") as HTMLInputElement).value != userObject.firstName &&
+//                 (document.getElementById("setting-first-name") as HTMLInputElement).value != undefined) ||
+//             ((document.getElementById("setting-last-name") as HTMLInputElement).value != userObject.lastName &&
+//                 (document.getElementById("setting-last-name") as HTMLInputElement).value != undefined)
+//         ) {
+//             if (!db) {
+//                 console.error("Database is not defined.");
+//                 return;
+//             }
+//             if (!user) {
+//                 console.error("User is not defined.");
+//                 return;
+//             }
+//             updateDoc(doc(db, "users", user.uid), {
+//                 firstName: (document.getElementById("setting-first-name") as HTMLInputElement).value,
+//                 lastName: (document.getElementById("setting-last-name") as HTMLInputElement).value,
+//                 lastUpdated: new Date()
+//             })
+//                 .then(() => {
+//                     // Assuming there was no problem with the update, set the new values on the index page and the account page.
+//                     updateUserAccountInfo();
+//                     updateAccountPageInfo();
+//                     openModal("success", "Your name was saved successfully.");
+//                 })
+//                 .catch((error) => {
+//                     openModal("error", "An error has occured. Please try again later.");
+//                     console.error(error);
+//                 });
+//         }
 
-        // If the email was changed update it.
-        if (
-            (document.getElementById("setting-email") as HTMLInputElement).value != userObject.email &&
-            (document.getElementById("setting-email") as HTMLInputElement).value != undefined
-        ) {
-            const newEmail = (document.getElementById("setting-email") as HTMLInputElement).value.toString();
-            updateUserEmail(newEmail)
-                .then(() => {
-                    if (!user || !user.emailVerified) {
-                        (document.getElementById("email-verified") as HTMLElement).style.display = ""; // The new email will likely not be verified
-                    }
-                    updateAccountPageInfo();
-                    openModal("success", "Your email was saved successfully.");
-                })
-                .catch((error) => {
-                    // If the user needs to reauthenticate:
-                    if (error.code && error.code == "auth/requires-recent-login") {
-                        const closeModal = openModal(
-                            "info",
-                            "For your security, you will be redirected to the login page to re-enter your password",
-                            "Redirecting...",
-                            "OK",
-                            () => {
-                                closeModal();
-                                // goToPage("login?redirect=account&email=" + newEmail, false, true);
-                            },
-                            "Cancel",
-                            () => {
-                                closeModal();
-                                // Reset the email field to the old email
-                                if (
-                                    !userObject.firstName ||
-                                    !userObject.lastName ||
-                                    !userObject.email ||
-                                    !userObject.cardNumber
-                                ) {
-                                    console.error("User information is not fully defined.");
-                                    return;
-                                }
-                                fillAccountOverviewFields(
-                                    userObject.firstName,
-                                    userObject.lastName,
-                                    userObject.email,
-                                    userObject.cardNumber
-                                );
-                            }
-                        );
-                    } else {
-                        openModal(
-                            "error",
-                            "An error has occured when trying to update your email. Please try again later."
-                        );
-                        console.error(error);
-                    }
-                });
-        }
-    });
-}
+//         // If the email was changed update it.
+//         if (
+//             (document.getElementById("setting-email") as HTMLInputElement).value != userObject.email &&
+//             (document.getElementById("setting-email") as HTMLInputElement).value != undefined
+//         ) {
+//             const newEmail = (document.getElementById("setting-email") as HTMLInputElement).value.toString();
+//             updateUserEmail(newEmail)
+//                 .then(() => {
+//                     if (!user || !user.emailVerified) {
+//                         (document.getElementById("email-verified") as HTMLElement).style.display = ""; // The new email will likely not be verified
+//                     }
+//                     updateAccountPageInfo();
+//                     openModal("success", "Your email was saved successfully.");
+//                 })
+//                 .catch((error) => {
+//                     // If the user needs to reauthenticate:
+//                     if (error.code && error.code == "auth/requires-recent-login") {
+//                         const closeModal = openModal(
+//                             "info",
+//                             "For your security, you will be redirected to the login page to re-enter your password",
+//                             "Redirecting...",
+//                             "OK",
+//                             () => {
+//                                 closeModal();
+//                                 // goToPage("login?redirect=account&email=" + newEmail, false, true);
+//                             },
+//                             "Cancel",
+//                             () => {
+//                                 closeModal();
+//                                 // Reset the email field to the old email
+//                                 if (
+//                                     !userObject.firstName ||
+//                                     !userObject.lastName ||
+//                                     !userObject.email ||
+//                                     !userObject.cardNumber
+//                                 ) {
+//                                     console.error("User information is not fully defined.");
+//                                     return;
+//                                 }
+//                                 fillAccountOverviewFields(
+//                                     userObject.firstName,
+//                                     userObject.lastName,
+//                                     userObject.email,
+//                                     userObject.cardNumber
+//                                 );
+//                             }
+//                         );
+//                     } else {
+//                         openModal(
+//                             "error",
+//                             "An error has occured when trying to update your email. Please try again later."
+//                         );
+//                         console.error(error);
+//                     }
+//                 });
+//         }
+//     });
+// }
 
 /**
  * @description Deletes/Disables (?) the user's account from the auth system, marks them as deleted in the database, removes their images from storage, and signs them out.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function deleteAccount() {
     // TODO: Write this function
     openModal("info", "Not implemented. If you'd like to delete your account, contact the librarian.");
 }
 
-const xhttp = new XMLHttpRequest();
-/**
- * @description Changes the account panel to the one specified by newPanel
- * @param {String} newPanel the path to the panel to load.
- * @returns {Promise<void>}
- */
-export function goToSettingsPanel(newPanel: string) {
-    return new Promise<void>((resolve, reject) => {
-        document.getElementById("settings-column")?.classList.remove("fade");
+// const xhttp = new XMLHttpRequest();
+// /**
+//  * @description Changes the account panel to the one specified by newPanel
+//  * @param {String} newPanel the path to the panel to load.
+//  * @returns {Promise<void>}
+//  */
+// export function goToSettingsPanel(newPanel: string) {
+//     return new Promise<void>((resolve, reject) => {
+//         document.getElementById("settings-column")?.classList.remove("fade");
 
-        if (newPanel == currentPanel) {
-            reject("The user attempted to view the same account panel twice.");
-            return;
-        }
+//         if (newPanel == currentPanel) {
+//             reject("The user attempted to view the same account panel twice.");
+//             return;
+//         }
 
-        if (directory.includes("account/" + newPanel)) {
-            xhttp.open("GET", "/content/account/" + newPanel + ".html", true);
-        } else {
-            xhttp.open("GET", "/content/404.html", true);
-        }
-        xhttp.send();
+//         if (directory.includes("account/" + newPanel)) {
+//             xhttp.open("GET", "/content/account/" + newPanel + ".html", true);
+//         } else {
+//             xhttp.open("GET", "/content/404.html", true);
+//         }
+//         xhttp.send();
 
-        // Set the content of the page
-        xhttp.onreadystatechange = () => {
-            if (xhttp.readyState == 4 && xhttp.status == 200) {
-                if (currentPanel != newPanel) {
-                    document.getElementById("settings-column")?.classList.add("fade");
-                }
+//         // Set the content of the page
+//         xhttp.onreadystatechange = () => {
+//             if (xhttp.readyState == 4 && xhttp.status == 200) {
+//                 if (currentPanel != newPanel) {
+//                     document.getElementById("settings-column")?.classList.add("fade");
+//                 }
 
-                (document.getElementById("settings-column")! as HTMLElement).innerHTML = xhttp.responseText;
-                // Remove Placeholder Height
-                (document.getElementById("settings-column")! as HTMLElement).style.height = "";
+//                 (document.getElementById("settings-column")! as HTMLElement).innerHTML = xhttp.responseText;
+//                 // Remove Placeholder Height
+//                 (document.getElementById("settings-column")! as HTMLElement).style.height = "";
 
-                // Fire additional scripts based on the panel that has just loaded.
-                if (newPanel == "overview") {
-                    setupAccountOverview();
-                } else if (newPanel == "checkouts") {
-                    setupAccountCheckouts();
-                } else if (newPanel == "notifications") {
-                    setupAccountNotifications();
-                } else if (newPanel == "security") {
-                    setupAccountSecurity();
-                }
+//                 // Fire additional scripts based on the panel that has just loaded.
+//                 if (newPanel == "overview") {
+//                     setupAccountOverview();
+//                 } else if (newPanel == "checkouts") {
+//                     setupAccountCheckouts();
+//                 } else if (newPanel == "notifications") {
+//                     setupAccountNotifications();
+//                 } else if (newPanel == "security") {
+//                     setupAccountSecurity();
+//                 }
 
-                setCurrentPanel(newPanel);
-                resolve(undefined);
-            }
-        };
+//                 currentPanel = newPanel;
+//                 resolve(undefined);
+//             }
+//         };
 
-        xhttp.timeout = 5000;
-        xhttp.ontimeout = (event) => {
-            reject();
-            console.error(event);
-        };
-    });
-}
+//         xhttp.timeout = 5000;
+//         xhttp.ontimeout = (event) => {
+//             reject();
+//             console.error(event);
+//         };
+//     });
+// }
 
 /**
  * @description Returns true if the user has unsaved changes on the overview panel, otherwise, returns false
  * @returns {Boolean} A boolean value indicating whether or not the user has unsaved changes.
  */
-function checkForChangedFields(userObject: User) {
-    let answer = false;
-    if (
-        (document.getElementById("setting-first-name") as HTMLInputElement).value != userObject.firstName &&
-        (document.getElementById("setting-first-name") as HTMLInputElement).value != undefined
-    )
-        answer = true;
-    if (
-        (document.getElementById("setting-last-name") as HTMLInputElement).value != userObject.lastName &&
-        (document.getElementById("setting-last-name") as HTMLInputElement).value != undefined
-    )
-        answer = true;
-    if (
-        (document.getElementById("setting-email") as HTMLInputElement).value != userObject.email &&
-        (document.getElementById("setting-email") as HTMLInputElement).value != undefined
-    )
-        answer = true;
-    return answer;
-}
+// function checkForChangedFields(userObject: User) {
+//     let answer = false;
+//     if (
+//         (document.getElementById("setting-first-name") as HTMLInputElement).value != userObject.firstName &&
+//         (document.getElementById("setting-first-name") as HTMLInputElement).value != undefined
+//     )
+//         answer = true;
+//     if (
+//         (document.getElementById("setting-last-name") as HTMLInputElement).value != userObject.lastName &&
+//         (document.getElementById("setting-last-name") as HTMLInputElement).value != undefined
+//     )
+//         answer = true;
+//     if (
+//         (document.getElementById("setting-email") as HTMLInputElement).value != userObject.email &&
+//         (document.getElementById("setting-email") as HTMLInputElement).value != undefined
+//     )
+//         answer = true;
+//     return answer;
+// }
 
 /**
  * @description Changes the user's password.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function changePassword() {
     const currentPassword = (document.getElementById("current-password") as HTMLInputElement).value.toString();
     const newPassword = (document.getElementById("new-password") as HTMLInputElement).value.toString();
