@@ -1233,7 +1233,7 @@ function validateEntry(): Promise<boolean> {
             resolve(false);
             return;
         }
-        if (!noISBN && (!pageData.isbn10 || !verifyISBN(pageData.isbn10) || pageData.isbn10.length != 10)) {
+        if (!noISBN && (!pageData.isbn10 || !verifyISBN(pageData.isbn10, 10))) {
             openModal("issue", "The ISBN number you entered was not valid! Please double check it.");
             const target = document.getElementById("book-isbn-10") as HTMLInputElement;
             const rect = target.getBoundingClientRect();
@@ -1248,7 +1248,7 @@ function validateEntry(): Promise<boolean> {
             resolve(false);
             return;
         }
-        if (!noISBN && (!pageData.isbn13 || !verifyISBN(pageData.isbn13) || pageData.isbn13.length != 13)) {
+        if (!noISBN && (!pageData.isbn13 || !verifyISBN(pageData.isbn13, 13))) {
             openModal("issue", "The ISBN number you entered was not valid! Please double check it.");
             const target = document.getElementById("book-isbn-13") as HTMLInputElement;
             const rect = target.getBoundingClientRect();

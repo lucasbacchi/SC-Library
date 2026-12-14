@@ -1130,58 +1130,47 @@ export function switchISBNformats(number: number | string): string {
 
 /**
  * @description Verifies that an ISBN number is valid.
- * @param {String|Number} number The ISBN number to verify
+ * @param {String|Number} rawISBN The ISBN number to verify
+ * @param {10|13} expectedLength (optional) The expected length of the ISBN number
  * @returns {Boolean} True if the ISBN number is valid, false if it is not.
  */
-export function verifyISBN(number: number | string) {
-    if (number.toString().length == 10) {
-        number = number.toString();
+export function verifyISBN(rawISBN: string | number, expectedLength?: 10 | 13): boolean {
+    let cleanISBN;
 
-        const digits = [];
-        for (let i = 0; i < number.length; i++) {
-            if (number.substring(i, i + 1) == "X") {
-                digits[i] = 10;
-            } else {
-                digits[i] = parseInt(number.substring(i, i + 1));
-            }
-        }
+    // Normalizes input to string
+    if (typeof rawISBN === "number") {
+        if (!Number.isSafeInteger(rawISBN) || rawISBN < 0) return false;
 
-        let total = 0;
-        for (let i = 0; i < digits.length; i++) {
-            total += digits[i] * (10 - i);
-        }
+        cleanISBN = rawISBN.toString();
 
-        if (total % 11 == 0) {
-            return true;
-        } else {
-            return false;
-        }
-    } else if (number.toString().length == 13) {
-        number = number.toString();
-
-        const digits = [];
-        for (let i = 0; i < number.length; i++) {
-            digits[i] = parseInt(number.substring(i, i + 1));
-        }
-
-        let total = 0;
-        for (let i = 0; i < digits.length - 1; i++) {
-            if (i % 2 == 0) {
-                total += digits[i];
-            } else {
-                total += digits[i] * 3;
-            }
-        }
-
-        if ((10 - (total % 10)) % 10 == digits[digits.length - 1]) {
-            return true;
-        } else {
-            return false;
+        if (cleanISBN.length <= 10 && expectedLength !== 13) {
+            cleanISBN = cleanISBN.padStart(10, "0");
         }
     } else {
-        console.warn("That is not a valid ISBN number");
-        return false;
+        cleanISBN = rawISBN;
     }
+
+    cleanISBN = cleanISBN.replace(/[-\u2010-\u2015\s]/g, "").toUpperCase();
+
+    // Checks length, validates based on ISBN-10 or ISBN-13 regex, and calculates check digit
+    if (expectedLength != null) {
+        if (cleanISBN.length !== expectedLength) {
+            console.warn("Invalid ISBN length.")
+            return false;
+        }
+    }
+
+    if (cleanISBN.length === 10) {
+        if (!/^\d{9}[\dX]$/.test(cleanISBN)) return false;
+        return calculateISBNCheckDigit(cleanISBN.slice(0, 9)) === cleanISBN[9];
+    }
+
+    if (cleanISBN.length === 13) {
+        if (!/^(978|979)\d{10}$/.test(cleanISBN)) return false;
+        return calculateISBNCheckDigit(cleanISBN.slice(0, 12)) === cleanISBN[12];
+    }
+
+    return false;
 }
 
 /**********

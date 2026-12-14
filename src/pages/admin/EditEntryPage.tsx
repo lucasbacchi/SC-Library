@@ -108,8 +108,7 @@ export default function EditEntryPage() {
             <div className="form-section">
                 <h6 className="form-title">ISBN 10 Number</h6>
                 <p className="form-description">
-                    This number is usually found on the back side of the book near the barcode. It is 10 digits long. Do
-                    not include any dashes.
+                    This number is usually found on the back side of the book near the barcode. It is 10 digits long.
                 </p>
                 <input id="book-isbn-10" placeholder="" className="short-form-input" />
             </div>
@@ -117,7 +116,7 @@ export default function EditEntryPage() {
                 <h6 className="form-title">ISBN 13 Number</h6>
                 <p className="form-description">
                     This number is usually found on the back side of the book near the barcode. It is 13 digits long and
-                    starts with "978". Do not include any dashes.
+                    starts with "978" or "979".
                 </p>
                 <input id="book-isbn-13" placeholder="" className="short-form-input" />
                 <br />
