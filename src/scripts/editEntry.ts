@@ -1,13 +1,16 @@
 import {
     addBarcodeSpacing,
+    areEquivalentISBNs,
+    convertISBN10To13,
+    convertISBN13To10,
     createOnClick,
     encodeHTML,
     findURLValue,
     getBookFromBarcode,
+    normalizeISBN,
     openModal,
     setTimeLastSearched,
     setupWindowBeforeUnload,
-    switchISBNformats,
     verifyISBN
 } from "./common";
 import { firebaseApp as app, firestore as db } from "~/firebase";
@@ -45,7 +48,8 @@ export function setupEditEntry(pageQuery: string) {
     file = null;
     newEntry = findURLValue(pageQuery, "new") == "true";
     barcodeNumber = parseInt(findURLValue(pageQuery, "id", true));
-    isbn = encodeHTML(findURLValue(pageQuery, "isbn", true));
+    const rawIsbnParam = findURLValue(pageQuery, "isbn", true);
+    isbn = normalizeISBN(rawIsbnParam) ?? "";
     imageChanged = false;
 
     if (newEntry == false && (barcodeNumber < 1171100000 || barcodeNumber > 1171199999)) {
@@ -59,7 +63,7 @@ export function setupEditEntry(pageQuery: string) {
         populateEditEntryFromDatabase(barcodeNumber);
     } else {
         // If this is a new entry (and they are creating it for the first time) go get info from open library
-        if (isbn.length == 10 || isbn.length == 13) {
+        if (isbn !== "") {
             gatherExternalInformation(isbn)
                 .then((returnValue) => {
                     // If this is a brand new entry...
@@ -77,6 +81,14 @@ export function setupEditEntry(pageQuery: string) {
                     console.warn("Could not find an entry in Open Library for this isbn", error);
                 });
         } else {
+            if (rawIsbnParam !== "") {
+                openModal(
+                    "issue",
+                    "The ISBN number in the URL (" +
+                        encodeHTML(rawIsbnParam) +
+                        ") is not a valid ISBN-10 or ISBN-13 number. You will need to enter the ISBN manually."
+                );
+            }
             // TODO: Move the one barcode update to here, and don't bother calling this function if it's a new entry
             loadDataOnToEditEntryPage(true);
         }
@@ -240,7 +252,7 @@ function populateEditEntryFromDatabase(barcodeNumber: number) {
             (document.getElementById("book-isbn-10") as HTMLInputElement).value = data.isbn10 ?? "";
             (document.getElementById("book-isbn-13") as HTMLInputElement).value = data.isbn13 ?? "";
 
-            if (data.isbn10 == "" && data.isbn13 == "") {
+            if (!data.isbn10 && !data.isbn13) {
                 (document.getElementById("book-no-isbn")! as HTMLInputElement)["checked"] = true;
                 (document.getElementById("book-isbn-10")! as HTMLInputElement).disabled = true;
                 (document.getElementById("book-isbn-13")! as HTMLInputElement).disabled = true;
@@ -628,18 +640,18 @@ function loadDataOnToEditEntryPage(
 
     // Audience???? I have yet to see this in an open library object, so I'm not including it
 
-    // ISBN 10 Number
+    // ISBN 10 Number (979-prefixed ISBN-13s have no ISBN-10 equivalent, so leave blank)
     if (isbn.length == 10) {
         (document.getElementById("book-isbn-10") as HTMLInputElement).value = isbn;
     } else {
-        (document.getElementById("book-isbn-10") as HTMLInputElement).value = switchISBNformats(isbn);
+        (document.getElementById("book-isbn-10") as HTMLInputElement).value = convertISBN13To10(isbn) ?? "";
     }
 
     // ISBN 13 Number
     if (isbn.length == 13) {
         (document.getElementById("book-isbn-13") as HTMLInputElement).value = isbn;
     } else {
-        (document.getElementById("book-isbn-13") as HTMLInputElement).value = switchISBNformats(isbn);
+        (document.getElementById("book-isbn-13") as HTMLInputElement).value = convertISBN10To13(isbn) ?? "";
     }
 
     // Publisher
@@ -885,14 +897,28 @@ function editEntry() {
         );
     }, 10000);
 
-    // Before validating the entry, auto convert between ISBN numbers if both are not already inputted.
-    const isbn10Value = (document.getElementById("book-isbn-10") as HTMLInputElement).value;
-    const isbn13Value = (document.getElementById("book-isbn-13") as HTMLInputElement).value;
+    // Before validating the entry, normalize valid ISBNs and auto-convert between formats when possible.
+    const isbn10Input = document.getElementById("book-isbn-10") as HTMLInputElement;
+    const isbn13Input = document.getElementById("book-isbn-13") as HTMLInputElement;
     const noISBN = (document.getElementById("book-no-isbn")! as HTMLInputElement).checked;
-    if (!noISBN && isbn10Value.length == 10 && isbn13Value == "") {
-        (document.getElementById("book-isbn-13") as HTMLInputElement).value = switchISBNformats(isbn10Value);
-    } else if (!noISBN && isbn13Value.length == 13 && isbn10Value == "") {
-        (document.getElementById("book-isbn-10") as HTMLInputElement).value = switchISBNformats(isbn13Value);
+    if (!noISBN) {
+        const normalized10 = normalizeISBN(isbn10Input.value, 10);
+        const normalized13 = normalizeISBN(isbn13Input.value, 13);
+        const has10 = isbn10Input.value.trim() !== "";
+        const has13 = isbn13Input.value.trim() !== "";
+
+        if (normalized10) {
+            isbn10Input.value = normalized10;
+        }
+        if (normalized13) {
+            isbn13Input.value = normalized13;
+        }
+
+        if (normalized10 && !has13) {
+            isbn13Input.value = convertISBN10To13(normalized10) ?? "";
+        } else if (normalized13 && !has10) {
+            isbn10Input.value = convertISBN13To10(normalized13) ?? "";
+        }
     }
 
     validateEntry()
@@ -1069,8 +1095,8 @@ function getBookDataFromPage() {
             (document.getElementById("book-audience-youth")! as HTMLInputElement).checked,
             (document.getElementById("book-audience-adult")! as HTMLInputElement).checked
         ),
-        (document.getElementById("book-isbn-10") as HTMLInputElement).value,
-        (document.getElementById("book-isbn-13") as HTMLInputElement).value,
+        (document.getElementById("book-isbn-10") as HTMLInputElement).value.trim(),
+        (document.getElementById("book-isbn-13") as HTMLInputElement).value.trim(),
         publishers,
         publishDate,
         numberOfPages,
@@ -1235,56 +1261,71 @@ function validateEntry(): Promise<boolean> {
             resolve(false);
             return;
         }
-        if (!noISBN && (!pageData.isbn10 || !verifyISBN(pageData.isbn10, 10))) {
-            openModal("issue", "The ISBN number you entered was not valid! Please double check it.");
-            const target = document.getElementById("book-isbn-10") as HTMLInputElement;
-            const rect = target.getBoundingClientRect();
-            window.scrollBy(0, rect.top - 180);
-            target.style.borderColor = "red";
-            setTimeout(() => {
-                target.focus();
-            }, 800);
-            target.onkeydown = () => {
-                target.style.borderColor = "";
-            };
-            resolve(false);
-            return;
-        }
-        if (!noISBN && (!pageData.isbn13 || !verifyISBN(pageData.isbn13, 13))) {
-            openModal("issue", "The ISBN number you entered was not valid! Please double check it.");
-            const target = document.getElementById("book-isbn-13") as HTMLInputElement;
-            const rect = target.getBoundingClientRect();
-            window.scrollBy(0, rect.top - 180);
-            target.style.borderColor = "red";
-            setTimeout(() => {
-                target.focus();
-            }, 800);
-            target.onkeydown = () => {
-                target.style.borderColor = "";
-            };
-            resolve(false);
-            return;
-        }
-        if (pageData.isbn13 && pageData.isbn10 && pageData.isbn13.length == 13 && pageData.isbn10.length == 10) {
-            if (pageData.isbn13.substring(3, 12) != pageData.isbn10.substring(0, 9)) {
-                openModal("issue", "The ISBN numbers you entered do not match! Please double check them.");
-                const isbn10Target = document.getElementById("book-isbn-10") as HTMLInputElement;
-                const isbn13Target = document.getElementById("book-isbn-13") as HTMLInputElement;
-                const rect = isbn10Target.getBoundingClientRect();
+        if (!noISBN) {
+            const isbn10Target = document.getElementById("book-isbn-10") as HTMLInputElement;
+            const isbn13Target = document.getElementById("book-isbn-13") as HTMLInputElement;
+            const highlightISBNTargets = (targets: HTMLInputElement[], message: string) => {
+                openModal("issue", message);
+                const rect = targets[0].getBoundingClientRect();
                 window.scrollBy(0, rect.top - 180);
-                isbn10Target.style.borderColor = "red";
-                isbn13Target.style.borderColor = "red";
+                for (const target of targets) {
+                    target.style.borderColor = "red";
+                    target.onkeydown = () => {
+                        for (const t of targets) {
+                            t.style.borderColor = "";
+                        }
+                    };
+                }
                 setTimeout(() => {
-                    isbn10Target.focus();
+                    targets[0].focus();
                 }, 800);
-                isbn10Target.onkeydown = () => {
-                    isbn10Target.style.borderColor = "";
-                    isbn13Target.style.borderColor = "";
-                };
-                isbn13Target.onkeydown = () => {
-                    isbn10Target.style.borderColor = "";
-                    isbn13Target.style.borderColor = "";
-                };
+            };
+
+            const raw10 = pageData.isbn10?.trim() ?? "";
+            const raw13 = pageData.isbn13?.trim() ?? "";
+            const has10 = raw10 !== "";
+            const has13 = raw13 !== "";
+
+            if (!has10 && !has13) {
+                highlightISBNTargets(
+                    [isbn10Target, isbn13Target],
+                    "Please enter an ISBN number, or check the box indicating this book does not have one."
+                );
+                resolve(false);
+                return;
+            }
+            if (has10 && !verifyISBN(raw10, 10)) {
+                highlightISBNTargets(
+                    [isbn10Target],
+                    "The ISBN-10 number you entered was not valid! Please double check it."
+                );
+                resolve(false);
+                return;
+            }
+            if (has13 && !verifyISBN(raw13, 13)) {
+                highlightISBNTargets(
+                    [isbn13Target],
+                    "The ISBN-13 number you entered was not valid! Please double check it."
+                );
+                resolve(false);
+                return;
+            }
+
+            const norm13 = has13 ? normalizeISBN(raw13, 13) : null;
+            if (norm13 && norm13.startsWith("979")) {
+                if (has10) {
+                    highlightISBNTargets(
+                        [isbn10Target, isbn13Target],
+                        "ISBN-13 numbers starting with 979 do not have an ISBN-10 equivalent! Please leave the ISBN-10 field blank or double check both numbers."
+                    );
+                    resolve(false);
+                    return;
+                }
+            } else if (has10 && has13 && !areEquivalentISBNs(raw10, raw13)) {
+                highlightISBNTargets(
+                    [isbn10Target, isbn13Target],
+                    "The ISBN numbers you entered do not match! Please double check them."
+                );
                 resolve(false);
                 return;
             }

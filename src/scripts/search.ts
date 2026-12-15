@@ -845,11 +845,12 @@ function fillResultPage(barcodeNumber: string) {
                     checkout(barcodeNumber)
                 );
             }
+            const isbnParts = [
+                bookObject.isbn10 ? "ISBN 10: " + bookObject.isbn10 : "",
+                bookObject.isbn13 ? "ISBN 13: " + bookObject.isbn13 : ""
+            ].filter(Boolean);
             (document.getElementById("result-page-isbn-number") as HTMLInputElement).innerHTML =
-                "ISBN 10: " + bookObject.isbn10 + "<br>ISBN 13: " + bookObject.isbn13;
-            if (bookObject.isbn10 == "" && bookObject.isbn13 == "") {
-                (document.getElementById("result-page-isbn-number") as HTMLInputElement).innerHTML = "None";
-            }
+                isbnParts.length > 0 ? isbnParts.join("<br>") : "None";
             let callNumberAnswer = "";
             if (!bookObject.audience) {
                 console.error("Book " + bookObject.title + " does not have an audience property. Skipping.");

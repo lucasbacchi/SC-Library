@@ -137,17 +137,25 @@ function searchScore(book: BookSummary, words: string[]): number {
     const title = [book.title, book.subtitle].filter(Boolean).join(" ").toLowerCase();
     const authors = authorString(book).toLowerCase();
     const subjects = (book.subjects ?? []).join(" ").toLowerCase();
-    const other = [book.isbn10, book.isbn13, String(book.barcodeNumber), book.description]
+    const compactIsbns = [book.isbn10, book.isbn13]
+        .filter((isbn): isbn is string => Boolean(isbn))
+        .map((isbn) => isbn.replace(/[-\u2010-\u2015\u2212\s]/g, "").toLowerCase());
+    const other = [book.isbn10, book.isbn13, ...compactIsbns, String(book.barcodeNumber), book.description]
         .filter(Boolean)
         .join(" ")
         .toLowerCase();
 
     let score = 0;
     for (const word of words) {
+        const compactWord = word.replace(/[-\u2010-\u2015\u2212]/g, "");
         if (title.includes(word)) score += 3;
         else if (authors.includes(word)) score += 2;
         else if (subjects.includes(word)) score += 1;
-        else if (other.includes(word)) score += 0.5;
+        else if (
+            other.includes(word) ||
+            (compactWord !== "" && compactIsbns.some((isbn) => isbn.includes(compactWord)))
+        )
+            score += 0.5;
         else return 0; // a word that appears nowhere means no match
     }
     return score;

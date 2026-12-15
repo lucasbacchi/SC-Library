@@ -203,9 +203,18 @@ function performSearch(searchQuery: string, viewHidden = false) {
                             score += arr2Ratio * ILLUSTRATOR_WEIGHT;
                         }
                         // ISBN 10 and ISBN 13
-                        const isbn10String = book.isbn10?.toString() ?? "";
-                        const isbn13String = book.isbn13?.toString() ?? "";
-                        const ISBNRatio = countInArray([isbn10String, isbn13String], searchQueryArray, true);
+                        const compactQuery = searchQuery.replace(ISBN_SEPARATORS_REGEX, "").toLowerCase();
+                        const isbn10String = (book.isbn10?.toString() ?? "")
+                            .replace(ISBN_SEPARATORS_REGEX, "")
+                            .toLowerCase();
+                        const isbn13String = (book.isbn13?.toString() ?? "")
+                            .replace(ISBN_SEPARATORS_REGEX, "")
+                            .toLowerCase();
+                        const isbnTokens = [isbn10String, isbn13String].filter(Boolean);
+                        let ISBNRatio = countInArray(isbnTokens, searchQueryArray, true);
+                        if (ISBNRatio === 0 && compactQuery && isbnTokens.includes(compactQuery)) {
+                            ISBNRatio = 1;
+                        }
                         score += ISBNRatio * ISBN_WEIGHT;
                         // Keywords
                         if (book.keywords && book.keywords.length != 0) {
@@ -1097,110 +1106,174 @@ END ADD BARCODE SPACING
 BEGIN ISBN UTILS
 ***********/
 
+const ISBN_SEPARATORS_REGEX = /[-\u2010-\u2015\u2212\s]/g;
+
 /**
- * @description Calculates the ISBN check digit for a 10 or 13 digit ISBN number.
- * @param {Number} num The ISBN number (without a check digit)
- * @returns A String containing the ISBN check digit
+ * Strips formatting separators from a string ISBN or converts a positive safe-integer
+ * ISBN to its string representation (restoring leading zeros for ISBN-10 values).
+ */
+function cleanRawISBN(rawISBN: string | number, expectedLength?: 10 | 13): string | null {
+    if (typeof rawISBN === "number") {
+        if (!Number.isSafeInteger(rawISBN) || rawISBN <= 0) {
+            return null;
+        }
+        const str = rawISBN.toString();
+        if (str.length <= 10 && expectedLength !== 13) {
+            return str.padStart(10, "0");
+        }
+        return str;
+    }
+
+    if (typeof rawISBN === "string") {
+        return rawISBN.replace(ISBN_SEPARATORS_REGEX, "").toUpperCase();
+    }
+
+    return null;
+}
+
+/**
+ * Calculates the ISBN check digit for a 9-digit ISBN-10 body or a 12-digit ISBN-13 body (978/979).
  */
 export function calculateISBNCheckDigit(num: number | string): string | undefined {
-    const number = num.toString();
-    const length = number.length;
-    if (length == 13 || length == 10) {
-        console.warn("The ISBN number already has a check digit");
-        return;
-    }
-
-    const digits = [];
-    let total = 0;
-    if (length == 12) {
-        for (let i = 0; i < length; i++) {
-            digits[i] = parseInt(number.substring(i, i + 1));
+    let clean: string;
+    if (typeof num === "number") {
+        if (!Number.isSafeInteger(num) || num < 0) {
+            return undefined;
         }
-
-        for (let i = 0; i < digits.length; i++) {
-            if (i % 2 == 0) {
-                total += digits[i];
-            } else {
-                total += digits[i] * 3;
-            }
-        }
-        return ((1000 - total) % 10).toString();
-    } else if (length == 9) {
-        for (let i = 0; i < length; i++) {
-            digits[i] = parseInt(number.substring(i, i + 1));
-        }
-
-        for (let i = 0; i < digits.length; i++) {
-            total += digits[i] * (10 - i);
-        }
-
-        let answer: string | number = (11 - (total % 11)) % 11;
-        if (answer == 10) {
-            answer = "X";
-        }
-        return answer.toString();
-    }
-}
-
-/**
- * @description Switches the format of an ISBN number between 10 and 13 digits. It accepts both 10 and 13 digit ISBN numbers.
- * @param {String|Number} number The ISBN number to switch the format of.
- * @returns {String} The ISBN number in the other format.
- */
-export function switchISBNformats(number: number | string): string {
-    number = number.toString();
-    if (number.substring(0, 3) == "978") {
-        number = number.substring(3, number.length - 1);
+        clean = num.toString();
+    } else if (typeof num === "string") {
+        clean = num.replace(ISBN_SEPARATORS_REGEX, "").toUpperCase();
     } else {
-        number = "978" + number;
-        number = number.substring(0, number.length - 1);
+        return undefined;
     }
-    number = number + calculateISBNCheckDigit(number);
-    return number;
+
+    if (clean.length === 13 || clean.length === 10) {
+        console.warn("The ISBN number already has a check digit");
+        return undefined;
+    }
+
+    if (clean.length === 12) {
+        if (!/^(978|979)\d{9}$/.test(clean)) {
+            return undefined;
+        }
+        let total = 0;
+        for (let i = 0; i < 12; i++) {
+            const digit = Number(clean[i]);
+            total += i % 2 === 0 ? digit : digit * 3;
+        }
+        return ((10 - (total % 10)) % 10).toString();
+    }
+
+    if (clean.length === 9) {
+        if (!/^\d{9}$/.test(clean)) {
+            return undefined;
+        }
+        let total = 0;
+        for (let i = 0; i < 9; i++) {
+            total += Number(clean[i]) * (10 - i);
+        }
+        const answer = (11 - (total % 11)) % 11;
+        return answer === 10 ? "X" : answer.toString();
+    }
+
+    return undefined;
 }
 
 /**
- * @description Verifies that an ISBN number is valid.
- * @param {String|Number} rawISBN The ISBN number to verify
- * @param {10|13} expectedLength (optional) The expected length of the ISBN number
- * @returns {Boolean} True if the ISBN number is valid, false if it is not.
+ * Normalizes and validates an ISBN-10 or ISBN-13 (including 978 and 979 prefixes).
+ * Returns the canonical uppercase string without separators, or null if invalid.
+ */
+export function normalizeISBN(rawISBN: string | number, expectedLength?: 10 | 13): string | null {
+    const clean = cleanRawISBN(rawISBN, expectedLength);
+    if (!clean) {
+        return null;
+    }
+
+    if (expectedLength != null && clean.length !== expectedLength) {
+        return null;
+    }
+
+    if (clean.length === 10) {
+        if (!/^\d{9}[\dX]$/.test(clean)) {
+            return null;
+        }
+        return calculateISBNCheckDigit(clean.slice(0, 9)) === clean[9] ? clean : null;
+    }
+
+    if (clean.length === 13) {
+        if (!/^(978|979)\d{10}$/.test(clean)) {
+            return null;
+        }
+        return calculateISBNCheckDigit(clean.slice(0, 12)) === clean[12] ? clean : null;
+    }
+
+    return null;
+}
+
+/**
+ * Verifies that an ISBN-10 or ISBN-13 (978 or 979) is syntactically valid and has a valid check digit.
  */
 export function verifyISBN(rawISBN: string | number, expectedLength?: 10 | 13): boolean {
-    let cleanISBN;
+    return normalizeISBN(rawISBN, expectedLength) !== null;
+}
 
-    // Normalizes input to string
-    if (typeof rawISBN === "number") {
-        if (!Number.isSafeInteger(rawISBN) || rawISBN < 0) return false;
-
-        cleanISBN = rawISBN.toString();
-
-        if (cleanISBN.length <= 10 && expectedLength !== 13) {
-            cleanISBN = cleanISBN.padStart(10, "0");
-        }
-    } else {
-        cleanISBN = rawISBN;
+/**
+ * Converts a valid ISBN-10 to its equivalent 978-prefixed ISBN-13, or returns null if invalid.
+ */
+export function convertISBN10To13(rawISBN: string | number): string | null {
+    const clean10 = normalizeISBN(rawISBN, 10);
+    if (!clean10) {
+        return null;
     }
+    const body13 = "978" + clean10.slice(0, 9);
+    const checkDigit = calculateISBNCheckDigit(body13);
+    return checkDigit !== undefined ? body13 + checkDigit : null;
+}
 
-    cleanISBN = cleanISBN.replace(/[-\u2010-\u2015\s]/g, "").toUpperCase();
-
-    // Checks length, validates based on ISBN-10 or ISBN-13 regex, and calculates check digit
-    if (expectedLength != null) {
-        if (cleanISBN.length !== expectedLength) {
-            console.warn("Invalid ISBN length.")
-            return false;
-        }
+/**
+ * Converts a valid 978-prefixed ISBN-13 to its equivalent ISBN-10.
+ * Returns null if the input is invalid or starts with 979 (which has no ISBN-10 equivalent).
+ */
+export function convertISBN13To10(rawISBN: string | number): string | null {
+    const clean13 = normalizeISBN(rawISBN, 13);
+    if (!clean13 || !clean13.startsWith("978")) {
+        return null;
     }
+    const body10 = clean13.slice(3, 12);
+    const checkDigit = calculateISBNCheckDigit(body10);
+    return checkDigit !== undefined ? body10 + checkDigit : null;
+}
 
-    if (cleanISBN.length === 10) {
-        if (!/^\d{9}[\dX]$/.test(cleanISBN)) return false;
-        return calculateISBNCheckDigit(cleanISBN.slice(0, 9)) === cleanISBN[9];
+/**
+ * Switches a valid ISBN between 10-digit and 13-digit formats.
+ * Returns null if the ISBN is invalid or is a 979-prefixed ISBN-13 (which cannot be converted to ISBN-10).
+ */
+export function switchISBNformats(rawISBN: string | number): string | null {
+    const clean = normalizeISBN(rawISBN);
+    if (!clean) {
+        return null;
     }
+    return clean.length === 10 ? convertISBN10To13(clean) : convertISBN13To10(clean);
+}
 
-    if (cleanISBN.length === 13) {
-        if (!/^(978|979)\d{10}$/.test(cleanISBN)) return false;
-        return calculateISBNCheckDigit(cleanISBN.slice(0, 12)) === cleanISBN[12];
+/**
+ * Checks whether two valid ISBNs refer to the same book identifier (either identical or 10/13 equivalents).
+ */
+export function areEquivalentISBNs(isbnA: string | number, isbnB: string | number): boolean {
+    const normA = normalizeISBN(isbnA);
+    const normB = normalizeISBN(isbnB);
+    if (!normA || !normB) {
+        return false;
     }
-
+    if (normA === normB) {
+        return true;
+    }
+    if (normA.length === 10 && normB.length === 13) {
+        return convertISBN10To13(normA) === normB;
+    }
+    if (normA.length === 13 && normB.length === 10) {
+        return convertISBN10To13(normB) === normA;
+    }
     return false;
 }
 
