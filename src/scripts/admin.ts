@@ -13,29 +13,24 @@ import {
     writeBatch
 } from "firebase/firestore";
 import {
-    search,
-    buildBookBox,
-    findURLValue,
-    verifyISBN,
-    openModal,
-    updateBookDatabase,
-    formatDate,
-    windowScroll,
-    ignoreScroll,
-    setIgnoreScroll,
-    Throttle,
-    createOnClick
-} from "./common";
-import {
-    Book,
     bookDatabase,
-    db,
+    buildBookBox,
+    createOnClick,
+    findURLValue,
+    formatDate,
+    ignoreScroll,
+    openModal,
+    search,
     setBookDatabase,
-    setCurrentHash,
+    setIgnoreScroll,
     setTimeLastSearched,
-    User,
-    type BookDocument
-} from "./globals";
+    Throttle,
+    updateBookDatabase,
+    verifyISBN,
+    windowScroll
+} from "./common";
+import { firestore as db } from "~/firebase";
+import { Book, User, type BookDocument } from "~/types/models";
 
 /**
  * @description Sets up the main page for the admin including all the event listeners.
@@ -1026,7 +1021,7 @@ function adminHelpScrolling() {
     const currentUrl = window.location.pathname + window.location.hash;
     if (currentUrl != url + newHash && !ignoreScroll) {
         console.log("Changing URL to " + url + newHash);
-        setCurrentHash(newHash);
+        window.history.replaceState(null, "", url + newHash);
     }
 }
 

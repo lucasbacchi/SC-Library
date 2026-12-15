@@ -1,5 +1,5 @@
 import type { Analytics } from "firebase/analytics";
-import { initializeApp } from "firebase/app";
+import { getApp, getApps, initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from "firebase/app-check";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
@@ -17,7 +17,7 @@ const firebaseConfig = {
     measurementId: "G-MRXNED32DZ"
 };
 
-export const firebaseApp = initializeApp(firebaseConfig);
+export const firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(firebaseApp);
 export const firestore = getFirestore(firebaseApp);
 export const storage = getStorage(firebaseApp);
@@ -29,6 +29,61 @@ export let analytics: Analytics | undefined;
 export let performance: FirebasePerformance | undefined;
 export let appCheck: AppCheck | undefined;
 
+/**
+ * Lazily loads and initializes Firebase Analytics in the browser.
+ * Returns null when using local emulators, or if initialization fails.
+ */
+export async function getFirebaseAnalytics(): Promise<Analytics | null> {
+    if (typeof window === "undefined" || useEmulators) {
+        return null;
+    }
+    if (analytics) {
+        return analytics;
+    }
+
+    try {
+        // Dynamically import so Analytics only loads in the browser and is skipped with emulators.
+        const { getAnalytics, isSupported } = await import("firebase/analytics");
+        const supported = await isSupported();
+        if (!supported) {
+            return null;
+        }
+        if (!analytics) {
+            analytics = getAnalytics(firebaseApp);
+        }
+        return analytics;
+    } catch (error) {
+        console.warn("Firebase Analytics could not be initialized:", error);
+        return null;
+    }
+}
+
+/**
+ * Lazily loads and initializes Firebase Performance Monitoring in the browser.
+ * Returns null when using local emulators, or if initialization fails.
+ */
+export async function getFirebasePerformance(): Promise<FirebasePerformance | null> {
+    if (typeof window === "undefined" || useEmulators) {
+        return null;
+    }
+    if (performance) {
+        return performance;
+    }
+
+    try {
+        // Dynamically import so Performance Monitoring only loads in the browser and is skipped during SSR/emulators.
+        const { getPerformance } = await import("firebase/performance");
+        if (!performance) {
+            performance = getPerformance(firebaseApp);
+        }
+        return performance;
+    } catch (error) {
+        console.warn("Firebase Performance could not be initialized:", error);
+        return null;
+    }
+}
+
+// Initialize Firebase App Check and connect to emulators if in development mode.
 if (typeof window !== "undefined") {
     if (useEmulators && !auth.emulatorConfig) {
         connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
@@ -39,12 +94,8 @@ if (typeof window !== "undefined") {
     }
 
     if (!useEmulators) {
-        void Promise.all([import("firebase/analytics"), import("firebase/performance")]).then(
-            ([{ getAnalytics }, { getPerformance }]) => {
-                analytics = getAnalytics(firebaseApp);
-                performance = getPerformance(firebaseApp);
-            }
-        );
+        void getFirebaseAnalytics();
+        void getFirebasePerformance();
     }
 
     const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APPCHECK_SITE_KEY;
@@ -54,14 +105,14 @@ if (typeof window !== "undefined") {
         throw new Error("VITE_FIREBASE_APPCHECK_SITE_KEY must be configured.");
     }
 
+    // Enable debug mode for Firebase App Check if a debug token is provided.
     if (appCheckDebugToken) {
-        const debugValue = appCheckDebugToken === "true" ? true : appCheckDebugToken;
-        (
-            globalThis as typeof globalThis & { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string }
-        ).FIREBASE_APPCHECK_DEBUG_TOKEN = debugValue;
-        console.info(
-            "Firebase App Check debug mode is enabled. Firebase will print the debug token here when App Check initializes."
-        );
+        const debugToken: boolean | string = appCheckDebugToken === "true" ? true : appCheckDebugToken;
+
+        type GlobalThisWithDebugToken = typeof globalThis & { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean | string };
+
+        (globalThis as GlobalThisWithDebugToken).FIREBASE_APPCHECK_DEBUG_TOKEN = debugToken;
+        console.info("Firebase App Check debug mode is enabled.");
     }
 
     appCheck = initializeAppCheck(firebaseApp, {

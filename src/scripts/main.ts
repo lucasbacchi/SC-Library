@@ -1,5 +1,6 @@
-import { Book, bookDatabase, db } from "./globals";
-import { buildBookBox, createOnClick } from "./common";
+import { firestore as db } from "~/firebase";
+import { Book } from "~/types/models";
+import { bookDatabase, buildBookBox, createOnClick } from "./common";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 
 /**
@@ -20,7 +21,7 @@ export function setupMain() {
  * @description Runs when the user searches from the home page. Adds the query to the URL and goes to the search page.
  */
 function homePageSearch() {
-    const searchQuery = (document.getElementById("home-page-search-input") as HTMLInputElement).value;
+    // const searchQuery = (document.getElementById("home-page-search-input") as HTMLInputElement).value;
     // goToPage("search?query=" + searchQuery);
 }
 

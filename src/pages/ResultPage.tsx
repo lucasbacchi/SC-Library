@@ -2,10 +2,11 @@ import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useState } from "r
 import { NavLink, useLocation, useNavigate, useSearchParams } from "react-router";
 import { doc, getDoc, type Timestamp } from "firebase/firestore";
 import { auth, firestore } from "../firebase";
+import { apiFetch } from "~/api";
 import "../css/search.css";
 import defaultBookImage from "../img/default-book.png";
 import avImage from "../img/av-image.png";
-import type { Book, Person } from "~/scripts/globals";
+import type { Book, Person } from "~/types/models";
 
 /** A small message box, used for Borrow and Copy Link. */
 interface Message {
@@ -27,7 +28,6 @@ interface Availability {
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MEDIUM_NAMES: Record<string, string> = { paperback: "Paperback", hardcover: "Hardcover", av: "AV" };
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8080";
 const DEFAULT_LOAN_DAYS = 21;
 
 function formatDate(date: Date): string {
@@ -157,7 +157,7 @@ export default function ResultPage() {
                 setStatus("ready");
                 document.title = found.title + " | South Church Library";
                 // Ask the backend whether it can be borrowed right now.
-                fetch(`${API_URL}/books/${barcodeNumber}/availability`)
+                apiFetch(`/books/${barcodeNumber}/availability`)
                     .then((r) => (r.ok ? (r.json() as Promise<Availability>) : null))
                     .then((a) => setAvailability(a))
                     .catch(() => setAvailability(null)); // backend offline: Borrow still works and reports errors
@@ -231,10 +231,9 @@ export default function ResultPage() {
         setMessage(null);
         setBorrowing(true);
         try {
-            const token = await auth.currentUser.getIdToken();
-            const response = await fetch(`${API_URL}/books/${book.barcodeNumber}/checkout`, {
+            const response = await apiFetch(`/books/${book.barcodeNumber}/checkout`, {
                 method: "POST",
-                headers: { Authorization: "Bearer " + token }
+                requireAuth: auth.currentUser
             });
             const body = (await response.json().catch(() => ({}))) as { error?: string; dueDate?: string };
             if (!response.ok || !body.dueDate) {

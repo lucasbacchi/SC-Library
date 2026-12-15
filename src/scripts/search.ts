@@ -1,6 +1,7 @@
 import { isAdminCheck } from "./ajax";
 import {
     addBarcodeSpacing,
+    bookDatabase,
     buildBookBox,
     createOnClick,
     findURLValue,
@@ -8,12 +9,16 @@ import {
     openModal,
     removeURLValue,
     search,
+    searchCache,
     sendEmail,
+    setSearchCache,
     setURLValue,
+    timeLastSearched,
     updateBookDatabase,
     windowScroll
 } from "./common";
-import { analytics, auth, Book, bookDatabase, db, searchCache, setSearchCache, timeLastSearched } from "./globals";
+import { analytics, auth, firestore as db } from "~/firebase";
+import { Book } from "~/types/models";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { logEvent } from "firebase/analytics";
 
@@ -1042,10 +1047,12 @@ function fillResultPage(barcodeNumber: string) {
             // Fade in the result container
             (document.getElementById("result-page-container") as HTMLElement).style.setProperty("opacity", String("1"));
 
-            logEvent(analytics, "select_content", {
-                content_type: "book_result",
-                item_id: barcodeNumber
-            });
+            if (analytics) {
+                logEvent(analytics, "select_content", {
+                    content_type: "book_result",
+                    item_id: barcodeNumber
+                });
+            }
         })
         .catch((error) => {
             // softBack();

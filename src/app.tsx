@@ -3,6 +3,8 @@ import "./css/main.css";
 import "./css/print.css";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import { AppProvider } from "./context/AppContext";
+import { UserProvider } from "./context/UserContext";
 
 type AppProps = {
     children: ReactNode;
@@ -15,11 +17,13 @@ type AppProps = {
  */
 export default function App({ children }: AppProps) {
     return (
-        <>
-            <Navbar />
-            <div id="banner-container"></div>
-            {children}
-            <Footer />
-        </>
+        <AppProvider>
+            <UserProvider>
+                <Navbar />
+                <div id="banner-container"></div>
+                {children}
+                <Footer />
+            </UserProvider>
+        </AppProvider>
     );
 }

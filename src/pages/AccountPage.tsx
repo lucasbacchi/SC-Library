@@ -1,26 +1,14 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
-import { onAuthStateChanged, type User } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
-import { auth, firestore } from "../firebase";
+import { Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { type User as FirebaseUser } from "firebase/auth";
 import "../css/account.css";
 import defaultUserImage from "../img/default-user.jpg";
-
-/** The library profile saved in users/{uid} when someone signs up. */
-export interface LibraryProfile {
-    firstName?: string;
-    lastName?: string;
-    email?: string;
-    cardNumber?: number | string;
-    pfpLink?: string | null;
-    notificationsOn?: boolean;
-}
+import { useUser } from "~/context/UserContext";
+import type { User } from "~/types/models";
 
 /** What every account tab gets from this page, through useOutletContext(). */
-export interface AccountContext {
+export interface AccountPageContext {
     user: User;
-    profile: LibraryProfile | null;
-    reloadProfile: () => Promise<void>;
+    authUser: FirebaseUser;
 }
 
 /**
@@ -29,53 +17,39 @@ export interface AccountContext {
  */
 
 export default function AccountPage() {
-    const [user, setUser] = useState<User | null | undefined>(undefined); // undefined = still checking
-    const [profile, setProfile] = useState<LibraryProfile | null>(null);
+    const userContext = useUser();
     const location = useLocation();
 
-    async function loadProfile(u: User) {
-        try {
-            const snapshot = await getDoc(doc(firestore, "users", u.uid));
-            setProfile(snapshot.exists() ? (snapshot.data() as LibraryProfile) : null);
-        } catch (err) {
-            console.error("Could not load the account profile:", err);
-            setProfile(null);
-        }
+    const user = userContext.user;
+    const authUser = userContext.authUser;
+    const isAuthLoading = userContext.isAuthLoading;
+
+    if (isAuthLoading) {
+        return <div className="main-column my-8 self-center">Loading...</div>;
     }
 
-    useEffect(
-        () =>
-            onAuthStateChanged(auth, (u) => {
-                setUser(u);
-                if (u) void loadProfile(u);
-                else setProfile(null);
-            }),
-        []
-    );
-
-    if (user === undefined) {
-        return <p style={{ textAlign: "center" }}>Loading your account...</p>;
-    }
-
-    if (user === null) {
+    if (!authUser) {
         const loginHref = "/login?redirect=" + encodeURIComponent(location.pathname + location.search);
-        return (
-            <p style={{ textAlign: "center" }}>
-                No one is signed in. To see your account, please <Link to={loginHref}>log in</Link>.
-            </p>
-        );
+        return <Navigate to={loginHref} replace />;
     }
 
-    const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") || user.displayName || "";
-    const email = profile?.email ?? user.email ?? "";
-    const context: AccountContext = { user, profile, reloadProfile: () => loadProfile(user) };
+    if (!user) {
+        return <div className="main-column my-8 self-center">Unable to load your account profile.</div>;
+    }
+
+    const name = [user.firstName, user.lastName].filter(Boolean).join(" ") || authUser.displayName || "Unknown User";
+    const email = user.email ?? authUser?.email ?? "Unknown Email";
 
     return (
         <div className="main-column my-8 self-center">
             <aside className="menu-column">
                 <div className="account-info">
                     <div className="account-image-container image-overlay-container no-select">
-                        <img id="account-page-image" src={profile?.pfpLink || defaultUserImage} alt="" />
+                        <img
+                            id="account-page-image"
+                            src={user?.pfpLink || authUser?.photoURL || defaultUserImage}
+                            alt=""
+                        />
                         <div id="account-image-overlay" tabIndex={0} className="image-overlay">
                             <span>Change Photo</span>
                         </div>
@@ -109,7 +83,7 @@ export default function AccountPage() {
                 </ul>
             </aside>
             <div id="settings-column">
-                <Outlet context={context} />
+                <Outlet context={{ user, authUser }} />
             </div>
         </div>
     );
